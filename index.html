@@ -796,7 +796,10 @@ const zipNameHas = (p, words) => {
 };
 function langKept(component) {
   const c = component.replace(/\.[^.]*$/, "");
-  if (c === "Base") return true;
+  // ja/en/Base は保持言語の選択にかかわらず絶対に消さない
+  if (c === "Base" || c === "ja" || c === "en" ||
+      c.startsWith("ja-") || c.startsWith("ja_") ||
+      c.startsWith("en-") || c.startsWith("en_")) return true;
   for (const l of state.keepLangs) {
     if (c === l || c.startsWith(l + "-") || c.startsWith(l + "_")) return true;
   }
@@ -814,14 +817,19 @@ const CATEGORIES = [
     { id: "appex-other", label: "その他の拡張機能", desc: "上記以外の .appex すべて", risk: "safe", ref: "IPAによる", test: (p) => { const n = appexName(p); return !!n && !KNOWN_APPEX.includes(n); } },
   ]},
   { id: "lang", title: "言語リソース", rules: [
-    { id: "lang-files", label: "Languages内の不要言語", desc: "下で残す言語以外の言語ファイル（504件中）", risk: "safe", ref: "展開 約23.8MB", test: (p) => {
+    { id: "lang-files", label: "Languages内の不要言語", desc: "残す言語以外の言語ファイル。文字化けの恐れ（最大・カスタムのみ）", risk: "high", ref: "展開 約23.8MB", test: (p) => {
         const i = p.indexOf("/Languages/");
         if (i < 0) return false;
         const rest = p.slice(i + 11).split("/").filter(Boolean);
-        if (!rest.length) return false;
-        return !rest.some((c) => langKept(c));
+        if (rest.length !== 1) return false; // allowlist/ 等のサブフォルダは索引なので消さない
+        const f = rest[0];
+        // index.awelocdata / info.json / verification.json 等の索引・メタデータは消さない
+        const m = f.match(/^([A-Za-z]{2,3}(?:[-_][A-Za-z0-9]+)*)\.(zip|json|stringsdict|awelocdata)$/);
+        if (!m) return false;
+        if (["info", "verification", "index"].includes(m[1])) return false;
+        return !langKept(m[1]);
       } },
-    { id: "lang-lproj", label: "不要な .lproj", desc: "残す言語とBase以外の .lproj（117件中）", risk: "safe", ref: "展開 約1.5MB", test: (p) => {
+    { id: "lang-lproj", label: "不要な .lproj", desc: "残す言語とBase以外の .lproj。文字化けの恐れ（最大・カスタムのみ）", risk: "high", ref: "展開 約1.5MB", test: (p) => {
         const m = p.match(/^Payload\/[^\/]+\/([^\/]+)\.lproj\//);
         return !!m && !langKept(m[1]);
       } },
@@ -859,7 +867,7 @@ const CATEGORIES = [
 const ALL_RULES = CATEGORIES.flatMap((c) => c.rules);
 const RULE_BY_ID = Object.fromEntries(ALL_RULES.map((r) => [r.id, r]));
 const PRESETS = [
-  { id: "safe", title: "安全", desc: "拡張・不要言語・署名だけ",
+  { id: "safe", title: "安全", desc: "拡張・署名だけ（言語は消さない）",
     rules: ALL_RULES.filter((r) => r.risk === "safe").map((r) => r.id) },
   { id: "feed", title: "おすすめ", desc: "視聴・検索・プロフィールを残す（安全項目のみ）",
     rules: ALL_RULES.filter((r) => r.risk === "safe").map((r) => r.id) },
@@ -2862,6 +2870,6 @@ async function doExport() {
   $("#exportBtn2").addEventListener("click", doExport);
 })();
 </script>
-<div id="tikpatch-version" style="position:fixed;left:8px;bottom:8px;z-index:9999;font-size:11px;opacity:.55;pointer-events:none;font-family:monospace">v0.0.02</div>
+<div id="tikpatch-version" style="position:fixed;left:8px;bottom:8px;z-index:9999;font-size:11px;opacity:.55;pointer-events:none;font-family:monospace">v0.0.03</div>
 </body>
 </html>
