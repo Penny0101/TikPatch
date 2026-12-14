@@ -142,11 +142,22 @@ const TWEAK_CATALOG = {
       ]
     },
     {
+      "blockHostContains": [
+        "oec-",
+        "tiktokglobalshop"
+      ],
       "blockHosts": [
         "oec-api.tiktokv.com"
       ],
       "blockPaths": [
-        "/api/shop/"
+        "/api/shop/",
+        "/api/v1/shop/",
+        "/api/v1/mall/",
+        "/api/v2/mall/",
+        "/api/v1/shop_tab/",
+        "/api/v1/oec/",
+        "/aweme/v1/oec/",
+        "/api/ad/acshop/"
       ],
       "cat": "feature",
       "danger": "low",
@@ -240,6 +251,39 @@ const TWEAK_CATALOG = {
         "max"
       ],
       "unverified": true
+    },
+    {
+      "blockPaths": [
+        "/tiktok/feed/nearby/",
+        "/tiktok/nearby/region/",
+        "/aweme/v1/hot/local/list/"
+      ],
+      "cat": "feature",
+      "danger": "low",
+      "desc": "地域タブ（県名など）の取得を止める。おすすめは残る",
+      "evidence": "/tiktok/feed/nearby/ 系・/tiktok/nearby/region/ 実在",
+      "id": "x_nearby",
+      "name": "地域タブ（県名など）通信",
+      "presets": [
+        "max"
+      ]
+    },
+    {
+      "blockPaths": [
+        "/tiktok/v1/paid_content/mini_drama",
+        "/tiktok/v2/paid_content/mini_drama_center",
+        "/tiktok/v1/paid_content/collection/mini_drama_list",
+        "/paidcontent/drama/"
+      ],
+      "cat": "feature",
+      "danger": "low",
+      "desc": "ミニドラマの取得を止める",
+      "evidence": "/tiktok/v1/paid_content/mini_drama/feed 等実在",
+      "id": "x_drama",
+      "name": "ミニドラマ通信",
+      "presets": [
+        "max"
+      ]
     },
     {
       "cat": "preload",
