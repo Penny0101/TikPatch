@@ -1,8 +1,10 @@
 import sys, json, base64, urllib.request, urllib.error, pathlib
 # usage: token via stdin, argv[1]=commit message
 # Pushes all site files to tao-supporter/TikPatch (main) in a single commit.
-FILES = ["index.html", "style.css", "core.js", "tweak-catalog.js",
-         "tweak-dylib.js", "app.js", "push.py"]
+FILES = ["index.html", "css/style.css", "js/core.js", "js/tweak-catalog.js",
+         "js/tweak-dylib.js", "js/app.js", "push.py"]
+# Old root-level paths removed in v0.0.06 folder reorganization.
+DELETE = ["style.css", "core.js", "app.js", "tweak-catalog.js", "tweak-dylib.js"]
 token = sys.stdin.read().strip()
 msg = sys.argv[1] if len(sys.argv) > 1 else "Update TikPatch"
 def req(method, url, data=None):
@@ -39,6 +41,8 @@ for name in FILES:
         print("blob failed", name, s); sys.exit(1)
     tree.append({"path": name, "mode": "100644", "type": "blob", "sha": blob["sha"]})
     print("blob", name, len(content))
+for name in DELETE:
+    tree.append({"path": name, "mode": "100644", "type": "blob", "sha": None})
 s, new_tree = req("POST", base + "/git/trees", {"base_tree": base_tree, "tree": tree})
 if s not in (200, 201):
     print("tree failed", s); sys.exit(1)
