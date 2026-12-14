@@ -1,0 +1,2866 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>TikTok IPA 軽量化パッチャー</title>
+<style>
+  :root{
+    --bg:#f4f4f6; --card:#ffffff; --ink:#16161a; --sub:#5c5c66; --line:#e2e2e8;
+    --accent:#fe2c55; --accent-ink:#ffffff; --cyan:#0aa7b8;
+    --safe:#12805c; --safe-bg:#e2f4ec; --mid:#9a6200; --mid-bg:#fdf0d3;
+    --high:#b3261e; --high-bg:#fbe7e5; --keep:#3d5af1; --keep-bg:#e6eaff;
+    --bar-bg:#e8e8ee; --input-bg:#ffffff; --log-bg:#141419; --log-ink:#d7f9e3;
+    --shadow:0 1px 3px rgba(20,20,30,.08);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0e0e12; --card:#1a1a21; --ink:#f2f2f5; --sub:#a7a7b3; --line:#2c2c36;
+      --cyan:#25f4ee; --safe:#4ade9e; --safe-bg:#123528; --mid:#ffc95c; --mid-bg:#3d2f0d;
+      --high:#ff8a80; --high-bg:#3d1714; --keep:#9db2ff; --keep-bg:#1e2a5e;
+      --bar-bg:#2a2a34; --input-bg:#121218; --shadow:none;
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP","Yu Gothic UI",sans-serif;
+    line-height:1.55;font-size:15px;
+    padding-bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));}
+  main{max-width:880px;margin:0 auto;padding:16px 14px 8px}
+  h2{font-size:17px;margin:0 0 4px}
+  h3{font-size:15px;margin:0}
+  p{margin:6px 0}
+  .sub{color:var(--sub);font-size:13px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:13px 14px;margin:10px 0;box-shadow:var(--shadow)}
+  .step{font-size:12px;font-weight:700;color:var(--accent);letter-spacing:.06em}
+  button{font:inherit;cursor:pointer;min-height:40px}
+  .drop{display:block;position:relative;cursor:pointer;border:2px dashed var(--line);border-radius:14px;padding:16px 14px;text-align:center;
+    background:var(--card);transition:border-color .15s,background .15s}
+  .drop input[type=file]{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+  .drop .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px}
+  .drop.over,.drop:focus-within{border-color:var(--accent)}
+  .drop .big{font-size:16px;font-weight:700}
+  .btn{background:var(--accent);color:var(--accent-ink);border:0;border-radius:10px;
+    padding:10px 18px;font-weight:700}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:600}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .grow{flex:1 1 auto}
+  dl.info{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:10px 0 0;font-size:14px}
+  dl.info dt{color:var(--sub)}
+  dl.info dd{margin:0;font-weight:600;word-break:break-all}
+  .presets{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
+  @media (min-width:640px){.presets{grid-template-columns:repeat(4,1fr)}}
+  .preset{text-align:left;background:var(--card);border:2px solid var(--line);border-radius:12px;
+    padding:10px 12px;color:var(--ink);min-height:44px}
+  .preset[aria-pressed="true"]{border-color:var(--accent)}
+  .preset .t{font-weight:800;font-size:15px}
+  .preset .d{color:var(--sub);font-size:12.5px;margin-top:3px}
+  details.cat{border:1px solid var(--line);border-radius:12px;margin:10px 0;background:var(--card)}
+  details.cat>summary{cursor:pointer;padding:11px 14px;font-weight:700;min-height:44px;
+    display:flex;gap:8px;align-items:center;flex-wrap:wrap;list-style:none}
+  details.cat>summary::-webkit-details-marker{display:none}
+  details.cat>summary .chev{color:var(--sub);font-weight:400}
+  details.cat .body{padding:2px 14px 12px}
+  .cat-total{margin-left:auto;color:var(--sub);font-size:13px;font-weight:600}
+  label.item{display:flex;gap:10px;align-items:center;padding:8px;border-top:1px solid var(--line);
+    cursor:pointer;border-radius:8px;min-height:44px}
+  label.item:first-child{border-top:0}
+  label.item input[type=checkbox]{width:20px;height:20px;margin:2px 0 0;flex:0 0 auto;accent-color:var(--accent)}
+  label.item .main{flex:1 1 auto;min-width:0}
+  label.item .name{font-weight:600}
+  label.item .desc{color:var(--sub);font-size:12.5px}
+  label.item .size{flex:0 0 auto;text-align:right;font-weight:700;font-size:13.5px;white-space:nowrap}
+  label.item .size .ref{display:block;color:var(--sub);font-weight:500;font-size:11.5px}
+  label.item.absent{opacity:.45}
+  .badge{display:inline-block;font-size:11px;font-weight:800;border-radius:999px;
+    padding:1px 8px;vertical-align:2px;margin-left:6px;white-space:nowrap}
+  .badge.safe{color:var(--safe);background:var(--safe-bg)}
+  .badge.mid{color:var(--mid);background:var(--mid-bg)}
+  .badge.high{color:var(--high);background:var(--high-bg)}
+  .badge.keep{color:var(--keep);background:var(--keep-bg)}
+  .langs{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 2px}
+  .langs label{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);
+    border-radius:999px;padding:7px 12px;cursor:pointer;min-height:38px;font-size:13.5px}
+  .langs input{width:17px;height:17px;accent-color:var(--accent)}
+  input[type=text],textarea{width:100%;font:inherit;color:var(--ink);background:var(--input-bg);
+    border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:42px}
+  textarea{min-height:84px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
+  .field{margin:10px 0}
+  .field label{display:block;font-size:13px;color:var(--sub);margin-bottom:4px;font-weight:600}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media (max-width:560px){.grid2{grid-template-columns:1fr}}
+  .bar{height:12px;background:var(--bar-bg);border-radius:999px;overflow:hidden;margin:8px 0 4px}
+  .bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--accent));
+    width:0%;transition:width .25s}
+  .keep-list{margin:8px 0 0;padding:0;list-style:none;font-size:13.5px}
+  .keep-list li{display:flex;gap:8px;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line)}
+  .keep-list li:first-child{border-top:0}
+  .keep-list .sz{font-weight:700;white-space:nowrap}
+  .file-list{margin:10px 0 0;padding:0;list-style:none}
+  .file-list li{display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+  .file-list li:first-child{border-top:0}
+  .file-list .nm{flex:1 1 auto;min-width:0;word-break:break-all}
+  .file-list .sz{color:var(--sub);white-space:nowrap;font-size:13px}
+  .rm{background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:8px;
+    padding:4px 12px;min-height:36px}
+  .warn{background:var(--mid-bg);color:var(--mid);border-radius:10px;padding:10px 12px;
+    font-size:13.5px;margin:10px 0;display:none}
+  .warn.show{display:block}
+  .err{background:var(--high-bg);color:var(--high)}
+  progress{width:100%;height:14px;accent-color:var(--accent);display:none;margin-top:10px}
+  progress.show{display:block}
+  #log{background:var(--log-bg);color:var(--log-ink);border-radius:10px;padding:12px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;line-height:1.6;
+    white-space:pre-wrap;word-break:break-all;max-height:180px;overflow:auto;display:none;margin-top:10px}
+  #log.show{display:block}
+  .bigfiles{font-size:13px}
+  .bigfiles label.item .name{font-weight:500;word-break:break-all;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+  .sticky{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--card);
+    border-top:1px solid var(--line);
+    padding:10px 14px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .sticky .inner{max-width:880px;margin:0 auto;display:flex;gap:12px;align-items:center}
+  .sticky .sum{flex:1 1 auto;min-width:0;font-size:13px}
+  .sticky .sum b{font-size:16px}
+  .note{font-size:12.5px;color:var(--sub)}
+  .badge.unverified{color:var(--sub);background:var(--bar-bg)}
+  .evidence{display:block;color:var(--sub);font-size:11.5px;word-break:break-all;margin-top:2px}
+  .json-preview{background:var(--log-bg);color:var(--log-ink);border-radius:10px;padding:12px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;line-height:1.55;
+    white-space:pre;overflow:auto;max-height:240px;margin:8px 0}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;
+    background:var(--bar-bg);border-radius:5px;padding:0 5px}
+  .patch-toggle{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);
+    border-radius:12px;padding:12px 14px;margin:12px 0;cursor:pointer;min-height:44px}
+  .patch-toggle input{width:20px;height:20px;margin:2px 0 0;flex:0 0 auto;accent-color:var(--accent)}
+  .patch-toggle .note{display:block;margin-top:2px}
+  h2 .num{color:var(--accent);margin-right:8px}
+  details.fold>summary{cursor:pointer;font-size:16px;font-weight:700;list-style:none;
+    display:flex;align-items:center;min-height:28px}
+  details.fold>summary::-webkit-details-marker{display:none}
+  details.fold>summary .chev{margin-left:auto;color:var(--sub);font-weight:400}
+  .result{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:12px}
+  .result .fname{font-weight:700;word-break:break-all;margin-bottom:10px}
+  .result .row .btn{flex:1 1 140px}
+  a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;text-align:center}
+  label.item .desc{display:block}
+  .save-help{margin-top:8px;line-height:1.6}
+</style>
+</head>
+<body>
+<main>
+  <p class="sub" style="margin-top:2px">視聴・検索・プロフィールを残して削る。出力は未署名（再署名が必要）。</p>
+
+  <section class="card" aria-label="IPA選択">
+    <h2><span class="num">1</span>IPAを選ぶ</h2>
+    <label class="drop" id="ipaDrop">
+      <p class="big">ここをタップして .ipa を選ぶ</p>
+      <span class="btn">ファイルを選ぶ</span>
+      <input type="file" id="ipaInput" aria-label="IPAファイルを選ぶ">
+      <p class="note">暗号化IPA不可。PCはドロップ可。</p>
+    </label>
+    <div class="warn err" id="ipaError" role="alert"></div>
+    <div id="appInfo" hidden>
+      <dl class="info">
+        <dt>アプリ</dt><dd id="infoName">-</dd>
+        <dt>バンドルID</dt><dd id="infoBundle">-</dd>
+        <dt>バージョン</dt><dd id="infoVersion">-</dd>
+        <dt>最低OS</dt><dd id="infoMinOS">-</dd>
+        <dt>IPAサイズ</dt><dd id="infoSize">-</dd>
+        <dt>エントリ数</dt><dd id="infoEntries">-</dd>
+      </dl>
+      <details class="cat">
+        <summary>残す部分<span class="badge keep">保持</span><span class="chev">▾</span></summary>
+        <div class="body"><ul class="keep-list" id="keepList"></ul></div>
+      </details>
+    </div>
+  </section>
+
+  <section class="card" aria-label="プリセット">
+    <h2><span class="num">2</span>削る内容</h2>
+    <p class="sub">バッジ＝危険度（高ほど起動しない可能性）。</p>
+    <div class="presets" id="presets"></div>
+    <div style="margin-top:12px">
+      <div class="row"><span class="grow" id="sumText">削減見込み —</span><b id="sumPct"></b></div>
+      <div class="bar"><i id="sumBar"></i></div>
+    </div>
+    <div id="categories"></div>
+    <details class="cat" id="customCat">
+      <summary>カスタム削除パターン<span class="badge high">高</span><span class="cat-total" id="customTotal"></span><span class="chev">▾</span></summary>
+      <div class="body">
+        <p class="note">1行1パターン（<code>*</code> <code>?</code> 可）。重要ファイルは保護。</p>
+        <textarea id="customPatterns" placeholder="例: *GoogleMaps*" aria-label="カスタム削除パターン"></textarea>
+        <p class="note" id="customPreview"></p>
+      </div>
+    </details>
+    <details class="cat" id="bigCat">
+      <summary>大きいファイル（個別削除）<span class="cat-total" id="bigTotal"></span><span class="chev">▾</span></summary>
+      <div class="body bigfiles" id="bigFiles"><p class="note">読み込み後に上位40件。</p></div>
+    </details>
+  </section>
+
+  <section class="card" aria-label="通信・機能ブロック">
+    <h2><span class="num">3</span>通信・機能を止める（tweak）</h2>
+    <p class="sub">プリセット連動。「未確認」は実機未確認。</p>
+    <label class="patch-toggle">
+      <input type="checkbox" id="tweakPatchOn">
+      <span><b>この設定でパッチする</b>
+      <span class="note">ONでIPAに注入。OFFでもdeb保存可。</span></span>
+    </label>
+    <div id="tweakCategories"></div>
+    <details class="cat" id="neverBlockCat">
+      <summary>止めないもの<span class="badge keep">保護</span><span class="chev">▾</span></summary>
+      <div class="body"><ul class="keep-list" id="neverBlockList"></ul></div>
+    </details>
+    <div class="row" style="margin-top:12px">
+      <span class="sub grow" id="tweakSummary"></span>
+      <button class="btn" id="debDownloadBtn" type="button">debを作成</button>
+      <button class="btn ghost" id="tweakJsonBtn" type="button">設定JSONを作成</button>
+    </div>
+    <div class="result" id="tweakResult" hidden>
+      <div class="fname" id="tweakResultText"></div>
+      <div class="row">
+        <a class="btn" id="tweakDownloadLink" download>ダウンロード</a>
+        <button class="btn ghost" id="tweakShareBtn" type="button">共有シートで保存</button>
+      </div>
+      <p class="note save-help" id="tweakResultNote" role="status"></p>
+    </div>
+    <details class="cat">
+      <summary>設定JSON<span class="chev">▾</span></summary>
+      <div class="body"><pre class="json-preview" id="tweakJson" aria-label="生成される設定JSON"></pre></div>
+    </details>
+  </section>
+
+  <section class="card" aria-label="deb注入">
+    <h2><span class="num">4</span>deb / dylib を入れる（任意）</h2>
+    <p class="sub">dylibをFrameworksへ追加。</p>
+    <label class="drop" id="debDrop" style="padding:14px">
+      <p class="big">ここをタップして .deb / .dylib を選ぶ（複数可）</p>
+      <span class="btn ghost">ファイルを選ぶ</span>
+      <input type="file" id="debInput" multiple aria-label="deb / dylibファイルを選ぶ">
+    </label>
+    <ul class="file-list" id="injectList"></ul>
+    <div class="warn" id="injectWarn" role="alert"></div>
+    <div class="field">
+      <label style="display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px">
+        <input type="checkbox" id="ellekitOn" style="width:19px;height:19px;accent-color:var(--accent)">
+        ElleKitをURLから追加
+      </label>
+      <input type="text" id="ellekitUrl" placeholder="ElleKit.dylib の直リンクURL" aria-label="ElleKitのURL">
+    </div>
+  </section>
+
+  <details class="card fold" id="appInfoEdit">
+    <summary><span class="num" style="color:var(--accent);margin-right:8px">5</span>アプリ情報の編集（任意）<span class="chev">▾</span></summary>
+    <p class="note">空欄は元のまま。ID変更で共存可（通知・ログインに影響あり）。</p>
+    <div class="grid2">
+      <div class="field"><label for="optName">アプリ名</label><input type="text" id="optName" placeholder="変更しない"></div>
+      <div class="field"><label for="optBundle">バンドルID</label><input type="text" id="optBundle" placeholder="変更しない"></div>
+      <div class="field"><label for="optVersion">バージョン</label><input type="text" id="optVersion" placeholder="変更しない"></div>
+      <div class="field">
+        <label style="display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px;margin-top:22px">
+          <input type="checkbox" id="optFileShare" style="width:19px;height:19px;accent-color:var(--accent)">
+          ファイル共有を有効化
+        </label>
+      </div>
+    </div>
+  </details>
+
+  <section class="card" aria-label="書き出し">
+    <h2><span class="num">6</span>書き出す</h2>
+    <div class="field"><label for="outName">出力ファイル名</label><input type="text" id="outName" value="TikTok-slim.ipa"></div>
+    <button class="btn" id="exportBtn" type="button" disabled>軽量化IPAを書き出す</button>
+    <progress id="exportProgress" max="100" value="0"></progress>
+    <div id="log" aria-live="polite"></div>
+    <div class="result" id="exportResult" hidden>
+      <div class="fname" id="exportResultText"></div>
+      <div class="row">
+        <a class="btn" id="downloadBtn" download>ダウンロード</a>
+        <button class="btn ghost" id="shareBtn" type="button">共有シートで保存</button>
+      </div>
+      <p class="note save-help" id="exportResultNote" role="status"></p>
+      <p class="note save-help">「ダウンロード」で保存。共有は大きいIPAで落ちる場合あり。</p>
+    </div>
+  </section>
+</main>
+
+<div class="sticky">
+  <div class="inner">
+    <div class="sum" id="stickySum">IPA未選択</div>
+    <button class="btn" id="exportBtn2" type="button" disabled>書き出す</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ============ utilities ============ */
+const $ = (s) => document.querySelector(s);
+const fmtMB = (bytes) => {
+  if (bytes == null || isNaN(bytes)) return "-";
+  if (bytes < 1024) return bytes + " B";
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+  if (bytes < 1024 * 1024 * 1024) return (bytes / 1048576).toFixed(1) + " MB";
+  return (bytes / 1073741824).toFixed(2) + " GB";
+};
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+/* 保存まわり: 同じページ内の <a href=blobURL download=ファイル名> をそのまま押させる。
+   blob URLを別タブから参照するとiOS SafariでWebKitBlobResourceエラー1になるため、
+   保存用タブは開かない・クリックをinterceptしない・target=_blankにしない。 */
+/* CRC32 */
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+function crc32(bytes) {
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+
+/* inflate / deflate via Compression Streams */
+async function streamTransform(bytes, stream) {
+  const resp = new Response(new Blob([bytes]).stream().pipeThrough(stream));
+  return new Uint8Array(await resp.arrayBuffer());
+}
+async function inflateRaw(bytes) {
+  if (typeof DecompressionStream === "undefined") throw new Error("このブラウザは展開（DecompressionStream）に対応していません");
+  return streamTransform(bytes, new DecompressionStream("deflate-raw"));
+}
+async function deflateRaw(bytes) {
+  if (typeof CompressionStream === "undefined") return null;
+  try { return await streamTransform(bytes, new CompressionStream("deflate-raw")); }
+  catch (e) { return null; }
+}
+async function gunzip(bytes) {
+  if (typeof DecompressionStream === "undefined") throw new Error("このブラウザはgzip展開に対応していません");
+  return streamTransform(bytes, new DecompressionStream("gzip"));
+}
+
+/* ============ ZIP reading (central directory only) ============ */
+async function readSlice(file, start, len) {
+  return new Uint8Array(await file.slice(start, start + len).arrayBuffer());
+}
+async function parseZip(file) {
+  if (file.size < 22) throw new Error("ファイルが小さすぎます。IPA（ZIP）ではありません。");
+  const tailLen = Math.min(file.size, 22 + 65535 + 20 + 56);
+  const tail = await readSlice(file, file.size - tailLen, tailLen);
+  const tv = new DataView(tail.buffer, tail.byteOffset, tail.byteLength);
+  let eocd = -1;
+  for (let i = tail.length - 22; i >= 0; i--) {
+    if (tv.getUint32(i, true) === 0x06054b50) {
+      const commentLen = tv.getUint16(i + 20, true);
+      if (i + 22 + commentLen === tail.length) { eocd = i; break; }
+    }
+  }
+  if (eocd < 0) throw new Error("ZIPの終端（EOCD）が見つかりません。IPAファイルか確認してください。");
+  let count = tv.getUint16(eocd + 10, true);
+  let cdSize = tv.getUint32(eocd + 12, true);
+  let cdOffset = tv.getUint32(eocd + 16, true);
+  if (count === 0xFFFF || cdSize === 0xFFFFFFFF || cdOffset === 0xFFFFFFFF) {
+    // ZIP64 locator sits right before EOCD
+    const loc = eocd - 20;
+    if (loc < 0 || tv.getUint32(loc, true) !== 0x07064b50) throw new Error("ZIP64ロケータが見つかりません。");
+    const z64off = Number(tv.getBigUint64(loc + 8, true));
+    const z64 = await readSlice(file, z64off, 56);
+    const zv = new DataView(z64.buffer, z64.byteOffset, z64.byteLength);
+    if (zv.getUint32(0, true) !== 0x06064b50) throw new Error("ZIP64終端が不正です。");
+    count = Number(zv.getBigUint64(32, true));
+    cdSize = Number(zv.getBigUint64(40, true));
+    cdOffset = Number(zv.getBigUint64(48, true));
+  }
+  const cd = await readSlice(file, cdOffset, cdSize);
+  const cv = new DataView(cd.buffer, cd.byteOffset, cd.byteLength);
+  const dec = new TextDecoder("utf-8");
+  const entries = [];
+  let p = 0;
+  for (let n = 0; n < count && p + 46 <= cd.length; n++) {
+    if (cv.getUint32(p, true) !== 0x02014b50) throw new Error("中央ディレクトリが壊れています（" + n + "件目）。");
+    const e = {
+      versionMadeBy: cv.getUint16(p + 4, true),
+      versionNeeded: cv.getUint16(p + 6, true),
+      flags: cv.getUint16(p + 8, true),
+      method: cv.getUint16(p + 10, true),
+      modTime: cv.getUint16(p + 12, true),
+      modDate: cv.getUint16(p + 14, true),
+      crc: cv.getUint32(p + 16, true),
+      compSize: cv.getUint32(p + 20, true),
+      uncompSize: cv.getUint32(p + 24, true),
+      extAttrs: cv.getUint32(p + 38, true),
+      localOffset: cv.getUint32(p + 42, true),
+    };
+    const nameLen = cv.getUint16(p + 28, true);
+    const extraLen = cv.getUint16(p + 30, true);
+    const commentLen = cv.getUint16(p + 32, true);
+    e.name = dec.decode(cd.subarray(p + 46, p + 46 + nameLen));
+    // ZIP64 extra
+    let xp = p + 46 + nameLen;
+    const xEnd = xp + extraLen;
+    while (xp + 4 <= xEnd) {
+      const tag = cv.getUint16(xp, true), sz = cv.getUint16(xp + 2, true);
+      if (tag === 0x0001) {
+        let q = xp + 4;
+        if (e.uncompSize === 0xFFFFFFFF) { e.uncompSize = Number(cv.getBigUint64(q, true)); q += 8; }
+        if (e.compSize === 0xFFFFFFFF) { e.compSize = Number(cv.getBigUint64(q, true)); q += 8; }
+        if (e.localOffset === 0xFFFFFFFF) { e.localOffset = Number(cv.getBigUint64(q, true)); q += 8; }
+      }
+      xp += 4 + sz;
+    }
+    e.index = entries.length;
+    entries.push(e);
+    p += 46 + nameLen + extraLen + commentLen;
+  }
+  if (!entries.length) throw new Error("エントリが1件もありません。");
+  return entries;
+}
+/* compressed-data start offset of an entry (reads only its local header) */
+async function entryDataStart(file, e) {
+  const h = await readSlice(file, e.localOffset, 30);
+  const hv = new DataView(h.buffer, h.byteOffset, h.byteLength);
+  if (hv.getUint32(0, true) !== 0x04034b50) throw new Error("ローカルヘッダが不正です: " + e.name);
+  return e.localOffset + 30 + hv.getUint16(26, true) + hv.getUint16(28, true);
+}
+async function extractEntry(file, e) {
+  if (e.flags & 0x1) throw new Error("暗号化されたエントリは扱えません: " + e.name);
+  const start = await entryDataStart(file, e);
+  const raw = await readSlice(file, start, e.compSize);
+  if (e.method === 0) return raw;
+  if (e.method === 8) return inflateRaw(raw);
+  throw new Error("未対応の圧縮方式（method=" + e.method + "）: " + e.name);
+}
+/* ============ plist (binary + XML) ============ */
+function parseBplist(bytes) {
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const trailer = bytes.length - 32;
+  const offIntSize = bytes[trailer + 6], refSize = bytes[trailer + 7];
+  const numObjects = Number(dv.getBigUint64(trailer + 8, false));
+  const topObject = Number(dv.getBigUint64(trailer + 16, false));
+  const offTableOff = Number(dv.getBigUint64(trailer + 24, false));
+  const offsets = [];
+  for (let i = 0; i < numObjects; i++) {
+    let v = 0;
+    for (let j = 0; j < offIntSize; j++) v = v * 256 + bytes[offTableOff + i * offIntSize + j];
+    offsets.push(v);
+  }
+  const readRef = (pos) => { let v = 0; for (let j = 0; j < refSize; j++) v = v * 256 + bytes[pos + j]; return v; };
+  const memo = new Array(numObjects);
+  function parseObj(idx) {
+    if (memo[idx] !== undefined) return memo[idx];
+    let pos = offsets[idx];
+    const marker = bytes[pos++];
+    const type = marker >> 4;
+    let len = marker & 0x0F;
+    if (len === 0x0F) {
+      const intMarker = bytes[pos++];
+      const n = 1 << (intMarker & 0x0F);
+      len = 0;
+      for (let j = 0; j < n; j++) len = len * 256 + bytes[pos++];
+    }
+    let val;
+    if (type === 0x0) {
+      val = len === 9 ? true : len === 8 ? false : null;
+    } else if (type === 0x1) {
+      const n = 1 << len; let v = 0n;
+      for (let j = 0; j < n; j++) v = (v << 8n) | BigInt(bytes[pos + j]);
+      val = (n <= 6) ? Number(v) : v;
+      if (typeof val === "bigint" && val <= BigInt(Number.MAX_SAFE_INTEGER) && val >= -BigInt(Number.MAX_SAFE_INTEGER)) val = Number(val);
+    } else if (type === 0x2) {
+      const n = 1 << len;
+      val = n === 4 ? dv.getFloat32(pos, false) : dv.getFloat64(pos, false);
+    } else if (type === 0x3) {
+      val = { __date: dv.getFloat64(pos, false) };
+    } else if (type === 0x4) {
+      val = { __data: bytes.slice(pos, pos + len) };
+    } else if (type === 0x5) {
+      val = new TextDecoder("ascii").decode(bytes.subarray(pos, pos + len));
+    } else if (type === 0x6) {
+      const buf = new Uint8Array(len * 2);
+      for (let j = 0; j < len * 2; j += 2) { buf[j] = bytes[pos + j + 1]; buf[j + 1] = bytes[pos + j]; }
+      val = new TextDecoder("utf-16le").decode(buf);
+    } else if (type === 0x8) {
+      val = { __uid: len + 1 };
+    } else if (type === 0xA || type === 0xC) {
+      val = [];
+      memo[idx] = val;
+      for (let j = 0; j < len; j++) val.push(parseObj(readRef(pos + j * refSize)));
+      return val;
+    } else if (type === 0xD) {
+      val = {};
+      memo[idx] = val;
+      for (let j = 0; j < len; j++) {
+        const k = parseObj(readRef(pos + j * refSize));
+        val[k] = parseObj(readRef(pos + (len + j) * refSize));
+      }
+      return val;
+    } else {
+      throw new Error("未対応のbplist型: 0x" + type.toString(16));
+    }
+    memo[idx] = val;
+    return val;
+  }
+  return parseObj(topObject);
+}
+function parseXmlPlist(text) {
+  const doc = new DOMParser().parseFromString(text, "text/xml");
+  const root = doc.querySelector("plist");
+  if (!root || !root.firstElementChild) throw new Error("XML plistが不正です");
+  function conv(el) {
+    const tag = el.tagName.toLowerCase();
+    if (tag === "dict") {
+      const o = {}; const kids = Array.from(el.children);
+      for (let i = 0; i + 1 < kids.length; i += 2) o[kids[i].textContent] = conv(kids[i + 1]);
+      return o;
+    }
+    if (tag === "array") return Array.from(el.children).map(conv);
+    if (tag === "string" || tag === "key") return el.textContent;
+    if (tag === "integer") return parseInt(el.textContent, 10);
+    if (tag === "real") return parseFloat(el.textContent);
+    if (tag === "true") return true;
+    if (tag === "false") return false;
+    if (tag === "data") {
+      const bin = atob(el.textContent.replace(/\s+/g, ""));
+      const b = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
+      return { __data: b };
+    }
+    if (tag === "date") return { __date: (Date.parse(el.textContent) - 978307200000) / 1000 };
+    return el.textContent;
+  }
+  return conv(root.firstElementChild);
+}
+function parsePlist(bytes) {
+  const head = new TextDecoder("ascii").decode(bytes.subarray(0, 8));
+  if (head.startsWith("bplist00")) return parseBplist(bytes);
+  return parseXmlPlist(new TextDecoder("utf-8").decode(bytes));
+}
+function plistToXml(obj) {
+  const ind = (n) => "\t".repeat(n);
+  function ser(v, depth) {
+    if (v === null || v === undefined) return ind(depth) + "<string></string>";
+    if (typeof v === "boolean") return ind(depth) + (v ? "<true/>" : "<false/>");
+    if (typeof v === "bigint") return ind(depth) + "<integer>" + v.toString() + "</integer>";
+    if (typeof v === "number") {
+      return ind(depth) + (Number.isInteger(v) ? "<integer>" + v + "</integer>" : "<real>" + v + "</real>");
+    }
+    if (typeof v === "string") return ind(depth) + "<string>" + esc(v) + "</string>";
+    if (Array.isArray(v)) {
+      if (!v.length) return ind(depth) + "<array/>";
+      return ind(depth) + "<array>\n" + v.map((x) => ser(x, depth + 1)).join("\n") + "\n" + ind(depth) + "</array>";
+    }
+    if (v.__data) {
+      let bin = "";
+      const b = v.__data;
+      for (let i = 0; i < b.length; i += 0x8000) bin += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+      return ind(depth) + "<data>" + btoa(bin) + "</data>";
+    }
+    if (v.__date !== undefined) {
+      return ind(depth) + "<date>" + new Date(978307200000 + v.__date * 1000).toISOString().replace(/\.\d+Z$/, "Z") + "</date>";
+    }
+    const keys = Object.keys(v);
+    if (!keys.length) return ind(depth) + "<dict/>";
+    return ind(depth) + "<dict>\n" + keys.map((k) =>
+      ind(depth + 1) + "<key>" + esc(k) + "</key>\n" + ser(v[k], depth + 1)).join("\n") +
+      "\n" + ind(depth) + "</dict>";
+  }
+  return '<?xml version="1.0" encoding="UTF-8"?>\n' +
+    '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n' +
+    '<plist version="1.0">\n' + ser(obj, 0) + "\n</plist>\n";
+}
+
+/* ============ Mach-O: add LC_LOAD_WEAK_DYLIB ============ */
+const LC_SEGMENT_64 = 0x19, LC_SEGMENT = 0x1;
+const LC_LOAD_DYLIB = 0xC, LC_LOAD_WEAK_DYLIB = 0x80000018, LC_REEXPORT_DYLIB = 0x8000001F, LC_LOAD_UPWARD_DYLIB = 0x80000023;
+function patchMachOSlice(buf, base, size, paths, warnings) {
+  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  const magicLE = dv.getUint32(base, true);
+  let is64, little = true;
+  if (magicLE === 0xFEEDFACF) is64 = true;
+  else if (magicLE === 0xFEEDFACE) is64 = false;
+  else if (magicLE === 0xCFFAEDFE || magicLE === 0xCEFAEDFE) { little = false; is64 = magicLE === 0xCFFAEDFE; }
+  else { warnings.push("Mach-Oとして認識できないスライスがあります（magic=0x" + magicLE.toString(16) + "）"); return 0; }
+  const headerSize = is64 ? 32 : 28;
+  const ncmds = dv.getUint32(base + 16, little);
+  const sizeofcmds = dv.getUint32(base + 20, little);
+  const cmdsEnd = base + headerSize + sizeofcmds;
+  const existing = new Set();
+  let minData = base + size;
+  let p = base + headerSize;
+  const dec = new TextDecoder("utf-8");
+  for (let i = 0; i < ncmds; i++) {
+    const cmd = dv.getUint32(p, little), cmdsize = dv.getUint32(p + 4, little);
+    if (cmdsize < 8) break;
+    if (cmd === LC_LOAD_DYLIB || cmd === LC_LOAD_WEAK_DYLIB || cmd === LC_REEXPORT_DYLIB || cmd === LC_LOAD_UPWARD_DYLIB) {
+      const nameOff = dv.getUint32(p + 8, little);
+      if (nameOff < cmdsize) {
+        let end = p + nameOff;
+        while (end < p + cmdsize && buf[end] !== 0) end++;
+        existing.add(dec.decode(buf.subarray(p + nameOff, end)));
+      }
+    } else if (cmd === LC_SEGMENT_64 && cmdsize >= 72) {
+      const fileoff = Number(dv.getBigUint64(p + 40, little));
+      const filesize = Number(dv.getBigUint64(p + 48, little));
+      const nsects = dv.getUint32(p + 64, little);
+      if (fileoff > 0 && filesize > 0) minData = Math.min(minData, base + fileoff);
+      for (let s = 0; s < nsects; s++) {
+        const sp = p + 72 + s * 80;
+        if (sp + 80 > p + cmdsize) break;
+        const off = dv.getUint32(sp + 48, little);
+        const sz = Number(dv.getBigUint64(sp + 40, little));
+        if (off > 0 && sz > 0) minData = Math.min(minData, base + off);
+      }
+    } else if (cmd === LC_SEGMENT && cmdsize >= 56) {
+      const fileoff = dv.getUint32(p + 32, little);
+      const filesize = dv.getUint32(p + 36, little);
+      const nsects = dv.getUint32(p + 48, little);
+      if (fileoff > 0 && filesize > 0) minData = Math.min(minData, base + fileoff);
+      for (let s = 0; s < nsects; s++) {
+        const sp = p + 56 + s * 68;
+        if (sp + 68 > p + cmdsize) break;
+        const off = dv.getUint32(sp + 40, little);
+        const sz = dv.getUint32(sp + 36, little);
+        if (off > 0 && sz > 0) minData = Math.min(minData, base + off);
+      }
+    }
+    p += cmdsize;
+  }
+  const enc = new TextEncoder();
+  const todo = paths.filter((x) => !existing.has(x));
+  if (!todo.length) return 0;
+  const sizes = todo.map((x) => Math.ceil((24 + enc.encode(x).length + 1) / 8) * 8);
+  const need = sizes.reduce((a, b) => a + b, 0);
+  const slack = minData - cmdsEnd;
+  if (slack < need) {
+    warnings.push("実行ファイルのヘッダ空き領域が不足しています（必要 " + need + "B / 空き " + Math.max(slack, 0) + "B）。dylibは同梱のみ行い、ロード命令は追加しません。");
+    return 0;
+  }
+  // slack must be zero padding
+  for (let i = cmdsEnd; i < cmdsEnd + need; i++) {
+    if (buf[i] !== 0) { warnings.push("ヘッダ直後がゼロ埋めではないため、ロード命令の追加を中止しました。dylibは同梱のみ行います。"); return 0; }
+  }
+  let q = cmdsEnd;
+  todo.forEach((path, i) => {
+    const cmdsize = sizes[i];
+    dv.setUint32(q, LC_LOAD_WEAK_DYLIB, little);
+    dv.setUint32(q + 4, cmdsize, little);
+    dv.setUint32(q + 8, 24, little);      // name offset
+    dv.setUint32(q + 12, 2, little);      // timestamp
+    dv.setUint32(q + 16, 0, little);      // current_version
+    dv.setUint32(q + 20, 0, little);      // compatibility_version
+    buf.set(enc.encode(path), q + 24);
+    q += cmdsize;
+  });
+  dv.setUint32(base + 16, ncmds + todo.length, little);
+  dv.setUint32(base + 20, sizeofcmds + need, little);
+  return todo.length;
+}
+function patchMachO(orig, paths) {
+  const buf = new Uint8Array(orig); // copy
+  const warnings = [];
+  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  const magicBE = dv.getUint32(0, false);
+  let added = 0;
+  if (magicBE === 0xCAFEBABE || magicBE === 0xCAFEBABF) {
+    const is64 = magicBE === 0xCAFEBABF;
+    const nfat = dv.getUint32(4, false);
+    for (let i = 0; i < nfat; i++) {
+      let off, size;
+      if (is64) {
+        const p = 8 + i * 32;
+        off = Number(dv.getBigUint64(p + 8, false));
+        size = Number(dv.getBigUint64(p + 16, false));
+      } else {
+        const p = 8 + i * 20;
+        off = dv.getUint32(p + 8, false);
+        size = dv.getUint32(p + 12, false);
+      }
+      added += patchMachOSlice(buf, off, size, paths, warnings);
+    }
+  } else {
+    added = patchMachOSlice(buf, 0, buf.length, paths, warnings);
+  }
+  return { buf, added, warnings };
+}
+
+/* ============ deb (ar + tar) ============ */
+function parseAr(bytes) {
+  const magic = new TextDecoder("ascii").decode(bytes.subarray(0, 8));
+  if (magic !== "!<arch>\n") throw new Error("deb（ar形式）として認識できません");
+  const members = [];
+  let longNames = "";
+  let p = 8;
+  const dec = new TextDecoder("ascii");
+  while (p + 60 <= bytes.length) {
+    const nameRaw = dec.decode(bytes.subarray(p, p + 16));
+    const size = parseInt(dec.decode(bytes.subarray(p + 48, p + 58)).trim(), 10);
+    if (isNaN(size)) break;
+    let name = nameRaw.trim();
+    let dataStart = p + 60;
+    let dataSize = size;
+    if (name === "//") {
+      longNames = dec.decode(bytes.subarray(dataStart, dataStart + size));
+    } else if (name.startsWith("#1/")) {
+      const nlen = parseInt(name.slice(3), 10);
+      name = dec.decode(bytes.subarray(dataStart, dataStart + nlen));
+      dataStart += nlen; dataSize -= nlen;
+      members.push({ name, data: bytes.subarray(dataStart, dataStart + dataSize) });
+    } else if (/^\/\d+$/.test(name)) {
+      const off = parseInt(name.slice(1), 10);
+      const end = longNames.indexOf("\n", off);
+      name = longNames.slice(off, end < 0 ? undefined : end).replace(/\/$/, "");
+      members.push({ name, data: bytes.subarray(dataStart, dataStart + dataSize) });
+    } else {
+      members.push({ name: name.replace(/\/$/, ""), data: bytes.subarray(dataStart, dataStart + dataSize) });
+    }
+    p += 60 + size + (size % 2);
+  }
+  return members;
+}
+function parseTar(bytes) {
+  const files = [];
+  const dec = new TextDecoder("utf-8");
+  let p = 0, longName = null, paxPath = null;
+  while (p + 512 <= bytes.length) {
+    const block = bytes.subarray(p, p + 512);
+    if (block.every((b) => b === 0)) break;
+    const readStr = (off, len) => {
+      let end = off;
+      while (end < off + len && block[end] !== 0) end++;
+      return dec.decode(block.subarray(off, end));
+    };
+    let name = readStr(0, 100);
+    const prefix = readStr(345, 155);
+    if (prefix) name = prefix + "/" + name;
+    const sizeStr = readStr(124, 12).trim();
+    let size = parseInt(sizeStr, 8);
+    if (isNaN(size)) size = 0;
+    // GNU base-256 size
+    if (block[124] & 0x80) {
+      let v = 0n;
+      for (let i = 124; i < 136; i++) v = (v << 8n) | BigInt(i === 124 ? block[i] & 0x7F : block[i]);
+      size = Number(v);
+    }
+    const type = String.fromCharCode(block[156] || 48);
+    const data = bytes.subarray(p + 512, p + 512 + size);
+    if (type === "L") longName = dec.decode(data).replace(/\0.*$/, "");
+    else if (type === "x" || type === "g") {
+      const txt = dec.decode(data);
+      const m = txt.match(/\d+ path=([^\n]*)\n/);
+      if (m) paxPath = m[1];
+    } else if (type === "0" || type === "\0" || type === "") {
+      files.push({ name: paxPath || longName || name, data: new Uint8Array(data) });
+      longName = null; paxPath = null;
+    } else { longName = null; paxPath = null; }
+    p += 512 + Math.ceil(size / 512) * 512;
+  }
+  return files;
+}
+async function extractDebDylibs(file) {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const members = parseAr(bytes);
+  const dataMember = members.find((m) => /^data\.tar(\..+)?$/.test(m.name));
+  if (!dataMember) throw new Error("deb内に data.tar が見つかりません");
+  let tarBytes;
+  if (dataMember.name === "data.tar") tarBytes = dataMember.data;
+  else if (dataMember.name === "data.tar.gz") tarBytes = await gunzip(dataMember.data);
+  else throw new Error(dataMember.name + " は未対応です（対応: data.tar / data.tar.gz）。xz・zstd圧縮のdebは、dylibを取り出して直接追加してください。");
+  const files = parseTar(tarBytes);
+  const dylibs = files.filter((f) => /\.dylib$/i.test(f.name));
+  const others = files.filter((f) => !/\.dylib$/i.test(f.name));
+  return { dylibs, otherCount: others.length };
+}
+/* ============ deletion rules (based on 48.1.0 measured layout) ============ */
+const state = {
+  ipaFile: null, entries: [], appPath: "", infoEntry: null, infoObj: null,
+  execEntry: null, execName: "",
+  selected: new Set(), keepLangs: new Set(["ja", "en"]),
+  customDeleted: new Set(), inject: [], preset: "feed", exporting: false, tweakSelected: new Set(), tweakPatch: false,
+};
+const KNOWN_APPEX = ["TikTokMessageExtension","AwemeShareExtension","AwemeWidgetExtension",
+  "AwemeNotificationService","AWEVideoWidget","AwemeBroadcastExtension","TikTokIntentExtension"];
+const appexName = (p) => { const m = p.match(/\/PlugIns\/([^\/]+)\.appex\//); return m ? m[1] : null; };
+const bundleHas = (p, needle) => p.split("/").some((s) => s.endsWith(".bundle") && s.includes(needle));
+const isInternalZip = (p) => p.includes("TikTokInternalPackages") && /\.zip$/i.test(p);
+const zipNameHas = (p, words) => {
+  if (!isInternalZip(p)) return false;
+  const fn = p.split("/").pop().toLowerCase();
+  return words.some((w) => fn.includes(w));
+};
+function langKept(component) {
+  const c = component.replace(/\.[^.]*$/, "");
+  if (c === "Base") return true;
+  for (const l of state.keepLangs) {
+    if (c === l || c.startsWith(l + "-") || c.startsWith(l + "_")) return true;
+  }
+  return false;
+}
+const CATEGORIES = [
+  { id: "appex", title: "拡張機能（PlugIns）", rules: [
+    { id: "appex-msg", label: "メッセージ拡張", desc: "TikTokMessageExtension.appex（iMessage用）", risk: "safe", ref: "展開 約9.0MB", test: (p) => appexName(p) === "TikTokMessageExtension" },
+    { id: "appex-share", label: "共有拡張", desc: "AwemeShareExtension.appex（他アプリからの共有先）", risk: "safe", ref: "展開 約8.1MB", test: (p) => appexName(p) === "AwemeShareExtension" },
+    { id: "appex-widget", label: "ウィジェット拡張", desc: "AwemeWidgetExtension.appex", risk: "safe", ref: "展開 約5.8MB", test: (p) => appexName(p) === "AwemeWidgetExtension" },
+    { id: "appex-notif", label: "通知サービス拡張", desc: "AwemeNotificationService.appex（通知自体は届く）", risk: "safe", ref: "展開 約2.5MB", test: (p) => appexName(p) === "AwemeNotificationService" },
+    { id: "appex-vwidget", label: "動画ウィジェット拡張", desc: "AWEVideoWidget.appex", risk: "safe", ref: "展開 約2.0MB", test: (p) => appexName(p) === "AWEVideoWidget" },
+    { id: "appex-broadcast", label: "ブロードキャスト拡張", desc: "AwemeBroadcastExtension.appex（画面配信）", risk: "safe", ref: "展開 約1.8MB", test: (p) => appexName(p) === "AwemeBroadcastExtension" },
+    { id: "appex-intent", label: "Intent拡張", desc: "TikTokIntentExtension.appex（Siriショートカット等）", risk: "safe", ref: "展開 約0.1MB", test: (p) => appexName(p) === "TikTokIntentExtension" },
+    { id: "appex-other", label: "その他の拡張機能", desc: "上記以外の .appex すべて", risk: "safe", ref: "IPAによる", test: (p) => { const n = appexName(p); return !!n && !KNOWN_APPEX.includes(n); } },
+  ]},
+  { id: "lang", title: "言語リソース", rules: [
+    { id: "lang-files", label: "Languages内の不要言語", desc: "下で残す言語以外の言語ファイル（504件中）", risk: "safe", ref: "展開 約23.8MB", test: (p) => {
+        const i = p.indexOf("/Languages/");
+        if (i < 0) return false;
+        const rest = p.slice(i + 11).split("/").filter(Boolean);
+        if (!rest.length) return false;
+        return !rest.some((c) => langKept(c));
+      } },
+    { id: "lang-lproj", label: "不要な .lproj", desc: "残す言語とBase以外の .lproj（117件中）", risk: "safe", ref: "展開 約1.5MB", test: (p) => {
+        const m = p.match(/\/([^\/]+)\.lproj\//);
+        return !!m && !langKept(m[1]);
+      } },
+  ]},
+  { id: "sign", title: "署名情報（再署名前提）", rules: [
+    { id: "sign-scinfo", label: "SC_Info", desc: "App Store署名情報。再署名するなら不要", risk: "safe", ref: "約25.6MB", test: (p) => /\/SC_Info\//.test(p) },
+    { id: "sign-codesig", label: "_CodeSignature", desc: "コード署名ディレクトリ", risk: "safe", ref: "約1.8MB", test: (p) => /\/_CodeSignature\//.test(p) },
+    { id: "sign-prov", label: "embedded.mobileprovision", desc: "埋め込みプロビジョニングプロファイル", risk: "safe", ref: "小", test: (p) => /\/embedded\.mobileprovision$/.test(p) },
+  ]},
+  { id: "feature", title: "機能バンドル・内部zip", rules: [
+    { id: "feat-promote", label: "プロモート／広告系", desc: "内部zipの promote 系（TikTokInternalPackages内）", risk: "mid", ref: "内部zip群 合計約34.1MBの一部", test: (p) => zipNameHas(p, ["promote"]) },
+    { id: "feat-ecom", label: "ショップ／EC系", desc: "TikTokECommerce・AWECommerce・ecom/mall系内部zip", risk: "mid", ref: "バンドル展開 約1.1MB＋内部zip", test: (p) => bundleHas(p, "TikTokECommerce") || bundleHas(p, "AWECommerce") || zipNameHas(p, ["ecom", "mall", "commerce"]) },
+    { id: "feat-search", label: "検索系", desc: "検索系バンドル・内部zip。検索が使えなくなる可能性（おすすめでは残す）", risk: "mid", ref: "バンドル展開 約0.6MB＋内部zip", test: (p) => bundleHas(p, "AWESearch") || zipNameHas(p, ["search"]) },
+    { id: "feat-dm", label: "DM／IM系", desc: "AWEIMSticker・AWEIM バンドル。DMのスタンプ等に影響", risk: "mid", ref: "展開 約1.3MB", test: (p) => bundleHas(p, "AWEIM") },
+    { id: "feat-camera", label: "撮影エフェクト系", desc: "撮影リソース。投稿撮影に影響", risk: "mid", ref: "展開 約2.2MB", test: (p) => bundleHas(p, "CameraResource") || bundleHas(p, "EffectSDKResources") },
+    { id: "feat-lottie", label: "装飾アニメーション／イラスト", desc: "装飾アニメ・イラスト。見た目が劣化する場合あり", risk: "mid", ref: "展開 約10.2MB", test: (p) => bundleHas(p, "AppGenLottie") || bundleHas(p, "TUXLottie") || bundleHas(p, "IllustrationV2") },
+    { id: "feat-maps", label: "Google Maps", desc: "GoogleMaps.bundle（位置情報系の表示）", risk: "mid", ref: "展開 約1.8MB", test: (p) => bundleHas(p, "GoogleMaps") },
+    { id: "feat-cast", label: "Google Cast", desc: "GoogleCast.bundle（Chromecast連携）", risk: "mid", ref: "展開 約0.7MB", test: (p) => bundleHas(p, "GoogleCast") },
+    { id: "feat-journey", label: "ユーザージャーニー", desc: "TikTokUserJourneyImpl.bundle（オンボーディング等）", risk: "mid", ref: "展開 約2.1MB", test: (p) => bundleHas(p, "TikTokUserJourney") },
+    { id: "feat-tako", label: "AI（Tako）", desc: "TikTokTakoImpl.bundle", risk: "mid", ref: "展開 約0.5MB", test: (p) => bundleHas(p, "TikTokTako") },
+    { id: "feat-beta", label: "ベータテスト系", desc: "TikTokBetaTestingImpl.bundle", risk: "mid", ref: "展開 約0.4MB", test: (p) => bundleHas(p, "TikTokBetaTesting") },
+    { id: "feat-minis", label: "Minis（ミニアプリ）", desc: "TikTokMinis.bundle", risk: "mid", ref: "展開 約0.3MB", test: (p) => bundleHas(p, "TikTokMinis") },
+    { id: "feat-wallet", label: "ウォレット／決済", desc: "PIPOWalletImpl.bundle", risk: "mid", ref: "展開 約0.3MB", test: (p) => bundleHas(p, "PIPOWallet") },
+    { id: "feat-liverev", label: "ライブ収益系", desc: "live_revenue系内部zip。配信者の収益機能に影響", risk: "mid", ref: "内部zip群の一部", test: (p) => zipNameHas(p, ["live_revenue", "live-revenue", "liverevenue"]) },
+    { id: "feat-internal-other", label: "その他の内部zip", desc: "残りの内部zip（live系除く）。実験的項目", risk: "high", ref: "内部zip群 合計約34.1MBの残り", test: (p) => isInternalZip(p) && !zipNameHas(p, ["promote", "ecom", "mall", "commerce", "search", "live"]) },
+  ]},
+  { id: "other", title: "その他", rules: [
+    { id: "oth-watch", label: "Watchアプリ", desc: ".app/Watch 以下（48.1.0のIPAには無し）", risk: "safe", ref: "IPAによる", test: (p) => /\.app\/Watch\//.test(p) },
+    { id: "oth-clips", label: "App Clips", desc: "AppClips 以下（48.1.0のIPAには無し）", risk: "safe", ref: "IPAによる", test: (p) => /\/AppClips\//.test(p) },
+    { id: "oth-guide", label: "ウィジェットガイド画像", desc: "アプリ直下の guide 系PNG", risk: "safe", ref: "小", test: (p) => /\.app\/[^\/]*guide[^\/]*\.png$/i.test(p) },
+    { id: "oth-odr", label: "OnDemandResources.plist", desc: "オンデマンドリソース定義。一部取得に影響する可能性", risk: "mid", ref: "約0.4MB", test: (p) => /\/OnDemandResources\.plist$/.test(p) },
+    { id: "oth-fonts", label: "フォント（.ttf/.otf/.ttc）", desc: "表示崩れの可能性が高い実験的項目", risk: "high", ref: "数MB", test: (p) => /\.(ttf|otf|ttc)$/i.test(p) },
+  ]},
+];
+const ALL_RULES = CATEGORIES.flatMap((c) => c.rules);
+const RULE_BY_ID = Object.fromEntries(ALL_RULES.map((r) => [r.id, r]));
+const PRESETS = [
+  { id: "safe", title: "安全", desc: "拡張・不要言語・署名だけ",
+    rules: ALL_RULES.filter((r) => r.risk === "safe").map((r) => r.id) },
+  { id: "feed", title: "おすすめ", desc: "視聴・検索・プロフィールを残す",
+    rules: ALL_RULES.filter((r) => r.risk !== "high" && r.id !== "feat-search").map((r) => r.id) },
+  { id: "max", title: "最大・実験的", desc: "全部削る。起動しない可能性あり",
+    rules: ALL_RULES.map((r) => r.id) },
+  { id: "custom", title: "カスタム", desc: "項目を自分で選ぶ", rules: null },
+];
+const KEEP_GROUPS = [
+  { label: "TikTokCore（コード本体）", test: (p) => p.includes("TikTokCore.framework/TikTokCore") },
+  { label: "Frameworks 合計", test: (p) => /\.app\/Frameworks\//.test(p) },
+  { label: "IESLiveMTKit.bundle（ライブ視聴）", test: (p) => bundleHas(p, "IESLiveMTKit") },
+  { label: "AWEFeed.bundle（おすすめ）", test: (p) => bundleHas(p, "AWEFeed") },
+  { label: "AWEUser.bundle（プロフィール）", test: (p) => bundleHas(p, "AWEUser") },
+  { label: "AWESearch系バンドル（検索）", test: (p) => bundleHas(p, "AWESearch") },
+  { label: "AWECommonBundle（共通）", test: (p) => bundleHas(p, "AWECommonBundle") },
+  { label: "Assets.car", test: (p) => /\/Assets\.car$/.test(p) },
+];
+function isProtected(e) {
+  if (state.infoEntry && e.index === state.infoEntry.index) return true;
+  if (state.execEntry && e.index === state.execEntry.index) return true;
+  if (e.name.includes("TikTokCore.framework/")) return true;
+  if (e.name === state.appPath || e.name === "Payload/" || e.name === "Payload") return true;
+  return false;
+}
+function customPatternRegexes() {
+  const lines = $("#customPatterns").value.split("\n").map((s) => s.trim()).filter(Boolean);
+  return lines.map((line) => {
+    const re = line.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".");
+    return new RegExp(re, "i");
+  });
+}
+function computeDeleted() {
+  const deleted = new Set();
+  if (!state.entries.length) return deleted;
+  const activeRules = ALL_RULES.filter((r) => state.selected.has(r.id));
+  const patterns = customPatternRegexes();
+  for (const e of state.entries) {
+    if (isProtected(e)) continue;
+    if (state.customDeleted.has(e.index)) { deleted.add(e.index); continue; }
+    if (activeRules.some((r) => r.test(e.name))) { deleted.add(e.index); continue; }
+    if (patterns.some((re) => re.test(e.name))) deleted.add(e.index);
+  }
+  return deleted;
+}
+function ruleStats(rule) {
+  let comp = 0, count = 0;
+  for (const e of state.entries) {
+    if (!isProtected(e) && rule.test(e.name)) { comp += e.compSize; count++; }
+  }
+  return { comp, count };
+}
+/* ============ UI rendering ============ */
+const RISK_LABEL = { safe: "安全", mid: "中", high: "高" };
+function renderPresets() {
+  const wrap = $("#presets");
+  wrap.innerHTML = "";
+  for (const p of PRESETS) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "preset";
+    b.dataset.preset = p.id;
+    b.setAttribute("aria-pressed", state.preset === p.id ? "true" : "false");
+    b.innerHTML = '<div class="t">' + esc(p.title) + '</div><div class="d">' + esc(p.desc) + "</div>";
+    b.addEventListener("click", () => applyPreset(p.id));
+    wrap.appendChild(b);
+  }
+}
+function applyPreset(id) {
+  state.preset = id;
+  const p = PRESETS.find((x) => x.id === id);
+  if (p && p.rules) state.selected = new Set(p.rules);
+  const tweakPreset = { safe: "safe", feed: "focus", max: "max" }[id];
+  if (tweakPreset) {
+    state.tweakSelected = new Set(TWEAK_CATALOG.items
+      .filter((i) => (i.presets || []).includes(tweakPreset)).map((i) => i.id));
+    syncTweakCheckboxes();
+    updateTweakPreview();
+  }
+  syncRuleCheckboxes();
+  renderPresets();
+  updateSizes();
+}
+function markCustom() {
+  if (state.preset !== "custom") { state.preset = "custom"; renderPresets(); }
+}
+const LANG_OPTIONS = [
+  ["ja", "日本語"], ["en", "英語"], ["zh-Hans", "簡体字"], ["zh-Hant", "繁体字"],
+  ["ko", "韓国語"], ["es", "スペイン語"], ["pt", "ポルトガル語"],
+];
+function renderCategories() {
+  const wrap = $("#categories");
+  wrap.innerHTML = "";
+  for (const cat of CATEGORIES) {
+    const det = document.createElement("details");
+    det.className = "cat";
+    const sum = document.createElement("summary");
+    sum.innerHTML = esc(cat.title) + '<span class="cat-total" data-cat-total="' + cat.id + '"></span><span class="chev">▾</span>';
+    det.appendChild(sum);
+    const body = document.createElement("div");
+    body.className = "body";
+    if (cat.id === "lang") {
+      const div = document.createElement("div");
+      div.innerHTML = '<p class="note" style="margin:4px 0 0">残す言語:</p>';
+      const langs = document.createElement("div");
+      langs.className = "langs";
+      for (const [code, label] of LANG_OPTIONS) {
+        const lab = document.createElement("label");
+        const cb = document.createElement("input");
+        cb.type = "checkbox"; cb.checked = state.keepLangs.has(code); cb.dataset.lang = code;
+        cb.addEventListener("change", () => {
+          if (cb.checked) state.keepLangs.add(code); else state.keepLangs.delete(code);
+          updateSizes();
+        });
+        lab.appendChild(cb);
+        lab.appendChild(document.createTextNode(label + " (" + code + ")"));
+        langs.appendChild(lab);
+      }
+      div.appendChild(langs);
+      body.appendChild(div);
+    }
+    for (const rule of cat.rules) {
+      const lab = document.createElement("label");
+      lab.className = "item";
+      lab.dataset.ruleRow = rule.id;
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.dataset.rule = rule.id;
+      cb.checked = state.selected.has(rule.id);
+      cb.addEventListener("change", () => {
+        if (cb.checked) state.selected.add(rule.id); else state.selected.delete(rule.id);
+        markCustom();
+        updateSizes();
+      });
+      const main = document.createElement("span");
+      main.className = "main";
+      main.innerHTML = '<span class="name">' + esc(rule.label) + '</span>' +
+        '<span class="badge ' + rule.risk + '">' + RISK_LABEL[rule.risk] + "</span>" +
+        '<span class="desc">' + esc(rule.desc) + "</span>";
+      const size = document.createElement("span");
+      size.className = "size";
+      size.dataset.ruleSize = rule.id;
+      size.innerHTML = '<span class="ref">' + esc(rule.ref) + "</span>";
+      lab.appendChild(cb); lab.appendChild(main); lab.appendChild(size);
+      body.appendChild(lab);
+    }
+    det.appendChild(body);
+    wrap.appendChild(det);
+  }
+}
+function syncRuleCheckboxes() {
+  document.querySelectorAll("input[data-rule]").forEach((cb) => {
+    cb.checked = state.selected.has(cb.dataset.rule);
+  });
+}
+function updateSizes() {
+  const loaded = state.entries.length > 0;
+  // per-rule sizes + absent greying
+  const stats = {};
+  for (const rule of ALL_RULES) {
+    const el = document.querySelector('[data-rule-size="' + rule.id + '"]');
+    const row = document.querySelector('[data-rule-row="' + rule.id + '"]');
+    const cb = document.querySelector('input[data-rule="' + rule.id + '"]');
+    if (!loaded) {
+      el.innerHTML = '<span class="ref">' + esc(rule.ref) + "</span>";
+      row.classList.remove("absent"); cb.disabled = false;
+      continue;
+    }
+    const s = ruleStats(rule);
+    stats[rule.id] = s;
+    if (s.count === 0) {
+      el.innerHTML = "なし";
+      row.classList.add("absent"); cb.disabled = true;
+    } else {
+      el.innerHTML = "-" + fmtMB(s.comp) + '<span class="ref">' + s.count + "件</span>";
+      row.classList.remove("absent"); cb.disabled = false;
+    }
+  }
+  for (const cat of CATEGORIES) {
+    const el = document.querySelector('[data-cat-total="' + cat.id + '"]');
+    if (!loaded) { el.textContent = ""; continue; }
+    let total = 0;
+    for (const r of cat.rules) if (state.selected.has(r.id) && stats[r.id]) total += stats[r.id].comp;
+    el.textContent = total > 0 ? "選択中 -" + fmtMB(total) : "";
+  }
+  // custom patterns preview
+  const patterns = customPatternRegexes();
+  if (loaded && patterns.length) {
+    let comp = 0, count = 0;
+    for (const e of state.entries) {
+      if (!isProtected(e) && patterns.some((re) => re.test(e.name))) { comp += e.compSize; count++; }
+    }
+    $("#customPreview").textContent = count + "件一致、約 " + fmtMB(comp) + " 削減";
+    $("#customTotal").textContent = count ? "-" + fmtMB(comp) : "";
+  } else {
+    $("#customPreview").textContent = "";
+    $("#customTotal").textContent = "";
+  }
+  // big-file individual deletions total
+  if (loaded) {
+    let comp = 0;
+    for (const i of state.customDeleted) comp += state.entries[i].compSize;
+    $("#bigTotal").textContent = state.customDeleted.size ? state.customDeleted.size + "件 -" + fmtMB(comp) : "";
+  }
+  // grand total (deduplicated)
+  if (!loaded) {
+    $("#sumText").textContent = "削減見込み —";
+    $("#sumPct").textContent = "";
+    $("#sumBar").style.width = "0%";
+    $("#stickySum").textContent = "IPA未選択";
+    return;
+  }
+  const deleted = computeDeleted();
+  let saved = 0;
+  for (const i of deleted) saved += state.entries[i].compSize;
+  const orig = state.ipaFile.size;
+  const injectSize = state.inject.reduce((a, x) => a + x.bytes.length, 0) +
+    (state.tweakPatch && state.tweakSelected.size ? TWEAK_DYLIB_SIZE + tweakConfigBytes().length : 0);
+  const est = Math.max(orig - saved + injectSize, 0);
+  const pct = orig ? (saved / orig) * 100 : 0;
+  $("#sumText").innerHTML = "<b>-" + fmtMB(saved) + "</b>（" + deleted.size + "件" +
+    (injectSize ? "、注入 +" + fmtMB(injectSize) : "") + "）" + fmtMB(orig) + " → 約 " + fmtMB(est);
+  $("#sumPct").textContent = "-" + pct.toFixed(1) + "%";
+  $("#sumBar").style.width = Math.min(pct, 100) + "%";
+  $("#stickySum").innerHTML = fmtMB(orig) + " → <b>約 " + fmtMB(est) + "</b>（-" + pct.toFixed(1) + "%）";
+}
+function renderKeepList() {
+  const ul = $("#keepList");
+  ul.innerHTML = "";
+  for (const g of KEEP_GROUPS) {
+    let comp = 0, count = 0;
+    for (const e of state.entries) if (g.test(e.name)) { comp += e.compSize; count++; }
+    if (!count) continue;
+    const li = document.createElement("li");
+    li.innerHTML = "<span>" + esc(g.label) + '</span><span class="sz">' + fmtMB(comp) + "</span>";
+    ul.appendChild(li);
+  }
+}
+function renderBigFiles() {
+  const wrap = $("#bigFiles");
+  wrap.innerHTML = "";
+  const top = [...state.entries].sort((a, b) => b.compSize - a.compSize).slice(0, 40);
+  for (const e of top) {
+    const lab = document.createElement("label");
+    lab.className = "item" + (isProtected(e) ? " absent" : "");
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = state.customDeleted.has(e.index);
+    cb.disabled = isProtected(e);
+    cb.addEventListener("change", () => {
+      if (cb.checked) state.customDeleted.add(e.index); else state.customDeleted.delete(e.index);
+      markCustom();
+      updateSizes();
+    });
+    const main = document.createElement("span");
+    main.className = "main";
+    main.innerHTML = '<span class="name">' + esc(e.name) + "</span>" +
+      (isProtected(e) ? '<span class="badge keep">保護</span>' : "");
+    const size = document.createElement("span");
+    size.className = "size";
+    size.textContent = fmtMB(e.compSize);
+    lab.appendChild(cb); lab.appendChild(main); lab.appendChild(size);
+    wrap.appendChild(lab);
+  }
+}
+function renderInjectList() {
+  const ul = $("#injectList");
+  ul.innerHTML = "";
+  state.inject.forEach((item, i) => {
+    const li = document.createElement("li");
+    li.innerHTML = '<span class="nm">' + esc(item.name) + ' <span class="sub">（' + esc(item.source) + '）</span></span>' +
+      '<span class="sz">' + fmtMB(item.bytes.length) + "</span>";
+    const rm = document.createElement("button");
+    rm.type = "button"; rm.className = "rm"; rm.textContent = "外す";
+    rm.addEventListener("click", () => { state.inject.splice(i, 1); renderInjectList(); updateSizes(); });
+    li.appendChild(rm);
+    ul.appendChild(li);
+  });
+}
+function showWarn(el, msg) {
+  if (msg) { el.textContent = msg; el.classList.add("show"); }
+  else { el.textContent = ""; el.classList.remove("show"); }
+}
+/* ============ loading IPA ============ */
+async function loadIpa(file) {
+  showWarn($("#ipaError"), "");
+  clearExportResult();
+  const entries = await parseZip(file);
+  const infoCandidates = entries.filter((e) => /^Payload\/[^\/]+\.app\/Info\.plist$/.test(e.name));
+  if (!infoCandidates.length) throw new Error("Payload/*.app/Info.plist が見つかりません。IPAファイルか確認してください。");
+  const infoEntry = infoCandidates[0];
+  const appPath = infoEntry.name.slice(0, infoEntry.name.length - "Info.plist".length);
+  let infoObj = null;
+  try { infoObj = parsePlist(await extractEntry(file, infoEntry)); }
+  catch (e) { infoObj = null; }
+  const execName = infoObj && typeof infoObj.CFBundleExecutable === "string" ? infoObj.CFBundleExecutable : "";
+  const execEntry = execName ? entries.find((e) => e.name === appPath + execName) || null : null;
+  state.ipaFile = file;
+  state.entries = entries;
+  state.appPath = appPath;
+  state.infoEntry = infoEntry;
+  state.infoObj = infoObj;
+  state.execName = execName;
+  state.execEntry = execEntry;
+  state.customDeleted = new Set();
+  const name = infoObj ? (infoObj.CFBundleDisplayName || infoObj.CFBundleName || appPath) : appPath;
+  $("#infoName").textContent = String(name);
+  $("#infoBundle").textContent = infoObj && infoObj.CFBundleIdentifier ? String(infoObj.CFBundleIdentifier) : "（読めませんでした）";
+  $("#infoVersion").textContent = infoObj
+    ? String(infoObj.CFBundleShortVersionString || "?") + " (" + String(infoObj.CFBundleVersion || "?") + ")"
+    : "（読めませんでした）";
+  $("#infoMinOS").textContent = infoObj && infoObj.MinimumOSVersion ? "iOS " + infoObj.MinimumOSVersion : "-";
+  $("#infoSize").textContent = fmtMB(file.size) + "（" + file.name + "）";
+  $("#infoEntries").textContent = entries.length.toLocaleString() + " 件";
+  $("#appInfo").hidden = false;
+  $("#exportBtn").disabled = false;
+  $("#exportBtn2").disabled = false;
+  renderKeepList();
+  renderBigFiles();
+  updateSizes();
+}
+async function addInjectFiles(files) {
+  const warnings = [];
+  for (const file of files) {
+    try {
+      if (/\.dylib$/i.test(file.name)) {
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        state.inject.push({ name: file.name.split("/").pop(), bytes, source: "dylib直接" });
+      } else if (/\.deb$/i.test(file.name)) {
+        const { dylibs, otherCount } = await extractDebDylibs(file);
+        if (!dylibs.length) warnings.push(file.name + ": dylibが含まれていませんでした。");
+        for (const d of dylibs) {
+          state.inject.push({ name: d.name.split("/").pop(), bytes: d.data, source: file.name });
+        }
+        if (otherCount) warnings.push(file.name + ": dylib以外 " + otherCount + "件は同梱しません。");
+      } else {
+        warnings.push(file.name + ": .deb / .dylib ではありません。");
+      }
+    } catch (e) {
+      warnings.push(file.name + ": " + e.message);
+    }
+  }
+  showWarn($("#injectWarn"), warnings.join("\n"));
+  if (state.inject.length) $("#appInfoEdit").open = false;
+  renderInjectList();
+  updateSizes();
+}
+function setupDrop(dropEl, inputEl, handler) {
+  dropEl.addEventListener("dragover", (ev) => { ev.preventDefault(); dropEl.classList.add("over"); });
+  dropEl.addEventListener("dragleave", () => dropEl.classList.remove("over"));
+  dropEl.addEventListener("drop", (ev) => {
+    ev.preventDefault(); dropEl.classList.remove("over");
+    const files = Array.from(ev.dataTransfer.files || []);
+    if (files.length) handler(files);
+  });
+  inputEl.addEventListener("change", () => {
+    const files = Array.from(inputEl.files || []);
+    inputEl.value = "";
+    if (files.length) handler(files);
+  });
+}
+
+
+/* ============ TikTokLiteTweak catalog + embedded dylib ============ */
+const TWEAK_CATALOG = {"categories":[{"id":"log","name":"ログ・計測通信"},{"id":"ads","name":"広告・計測SDK"},{"id":"config","name":"設定・実験・リソース更新"},{"id":"push","name":"プッシュ・通知"},{"id":"feature","name":"不要機能の通信"},{"id":"preload","name":"プリロード停止（未確認候補）"},{"id":"init","name":"初期化停止（未確認候補）"}],"items":[{"blockPaths":["/service/2/app_log","/service/2/app_log_monitor","/service/2/app_log_exception"],"cat":"log","danger":"low","desc":"行動ログの送信を止める","evidence":"stringsに /service/2/app_log 8件","id":"log_applog_path","name":"AppLog送信（/service/2/app_log）","presets":["safe","focus","max"]},{"blockHostPaths":[{"host":"log.tiktokv.com","pathNotContains":"device_register"}],"blockHosts":["rtlog.tiktokv.com"],"cat":"log","danger":"medium","desc":"ログ送信先ホストごと止める。端末登録も同ホストのため注意","evidence":"log.tiktokv.com 6件、rtlog.tiktokv.com 1件。device_registerもlog.tiktokv.com（実機確認）","id":"log_host","name":"ログホスト（log.tiktokv.com / rtlog）","presets":["max"]},{"blockHosts":["analytics.tiktok.com","app-analytics-services.com","app-analytics-services-att.com","www.google-analytics.com"],"cat":"log","danger":"low","desc":"計測送信を止める","evidence":"analytics.tiktok.com 3件、app-analytics-services系 8件、google-analytics 4件","id":"log_analytics","name":"Analytics（analytics.tiktok.com等）","presets":["safe","focus","max"]},{"blockPaths":["/service/2/log_settings"],"cat":"log","danger":"low","desc":"ログ設定の取得を止める","evidence":"stringsに実在","id":"log_settings","name":"ログ設定取得（/service/2/log_settings）","presets":["safe","focus","max"]},{"blockHosts":["ads.tiktok.com"],"cat":"ads","danger":"low","desc":"広告関連通信を止める","evidence":"ads.tiktok.com 12件","id":"ads_host","name":"広告ホスト（ads.tiktok.com）","presets":["safe","focus","max"]},{"blockPaths":["/api/ad/splash"],"cat":"ads","danger":"low","desc":"スプラッシュ広告の取得を止める","evidence":"/api/ad/splash/ 実在","id":"ads_splash","name":"起動時広告（/api/ad/splash）","presets":["safe","focus","max"]},{"blockHosts":["www.googleadservices.com","www.app-ads-services.com","odm.app-ads-services.com","api-adservices.apple.com","ugattribution-sg.tiktokv.com"],"cat":"ads","danger":"low","desc":"Google/Apple広告計測・流入計測を止める","evidence":"googleadservices 2件、app-ads-services系 4件、api-adservices.apple.com 1件、ugattribution 1件","id":"ads_sdk","name":"外部広告計測SDK","presets":["safe","focus","max"]},{"blockPaths":["/service/2/abtest_config"],"cat":"config","danger":"medium","desc":"実験設定の取得を止める。機能フラグが既定値になる可能性","evidence":"stringsに1件。影響は未確認","id":"cfg_abtest","name":"ABテスト設定（/service/2/abtest_config）","presets":["max"],"unverified":true},{"blockPaths":["/service/settings"],"cat":"config","danger":"high","desc":"設定取得を止める。影響範囲不明","evidence":"/service/settings/v2・v3 実在。影響は未確認","id":"cfg_settings","name":"アプリ設定取得（/service/settings）","presets":["max"],"unverified":true},{"blockHosts":["libra-sg.tiktokv.com","configure-platform.byteintl.com"],"cat":"config","danger":"medium","desc":"実験・設定基盤と推定されるホストを止める","evidence":"libra-sg.tiktokv.com 2件、configure-platform.byteintl.com 1件。用途は推定","id":"cfg_libra","name":"Libra/設定基盤ホスト","presets":["max"],"unverified":true},{"blockHostContains":["gecko-source","geckocdn"],"blockHosts":["gecko-sg.tiktokv.com"],"cat":"config","danger":"medium","desc":"画面リソースの差分更新を止める。一部画面が古くなる可能性","evidence":"gecko-sg.tiktokv.com 1件、gecko CDN群多数","id":"cfg_gecko","name":"Geckoリソース更新","presets":["focus","max"]},{"blockPaths":["/service/1/app_notice_status"],"cat":"push","danger":"medium","desc":"通知関連の取得を止める","evidence":"/service/1/app_notice_status/ 実在","id":"push_notice","name":"通知ステータス取得（app_notice_status）","presets":["focus","max"]},{"blockPaths":["/service/1/update_token"],"cat":"push","danger":"medium","desc":"プッシュ通知が届かなくなる","evidence":"/service/1/update_token/ 実在。用途は推定","id":"push_token","name":"プッシュトークン登録（update_token）","presets":["max"],"unverified":true},{"blockHosts":["oec-api.tiktokv.com"],"blockPaths":["/api/shop/"],"cat":"feature","danger":"low","desc":"TikTok Shop関連を止める","evidence":"oec-api.tiktokv.com 8件、/api/shop/ 15件","id":"feat_shop","name":"ショップ通信","presets":["focus","max"]},{"blockHostContains":["pipo-wallet"],"blockPaths":["/api/money/"],"cat":"feature","danger":"low","desc":"残高・決済関連を止める","evidence":"pipo-wallet.tiktokv.eu 2件、/api/money/ 系実在","id":"feat_wallet","name":"ウォレット・決済通信","presets":["focus","max"]},{"blockHostContains":["effectcdn"],"blockPaths":["/api/app/effect_meta","/api/effect/"],"cat":"feature","danger":"low","desc":"撮影エフェクトの取得を止める。視聴には不要","evidence":"effectcdnホスト群 66件、/api/app/effect_meta 実在","id":"feat_effect","name":"エフェクト配信","presets":["focus","max"]},{"blockHosts":["tako.tiktokv.com","speech.tiktokv.com"],"cat":"feature","danger":"low","desc":"AI機能と音声認識の通信を止める","evidence":"tako.tiktokv.com 3件、speech.tiktokv.com 2件","id":"feat_tako","name":"Tako（AI）・音声認識","presets":["focus","max"]},{"blockHostContains":["imapi-"],"cat":"feature","danger":"medium","desc":"ダイレクトメッセージが使えなくなる","evidence":"imapi-16.tiktokv.com 1件","id":"feat_im","name":"DM通信（imapi）","presets":["max"]},{"blockHosts":["search.tiktokv.com"],"cat":"feature","danger":"medium","desc":"検索が壊れる可能性","evidence":"search.tiktokv.com 1件","id":"feat_search","name":"検索ホスト（search.tiktokv.com）","presets":["max"],"unverified":true},{"blockHosts":["inapp.tiktokv.com"],"cat":"feature","danger":"medium","desc":"外部リンク・キャンペーン画面に影響する可能性","evidence":"inapp.tiktokv.com 68件","id":"feat_inapp","name":"アプリ内Web（inapp.tiktokv.com）","presets":["max"],"unverified":true},{"blockHosts":["scc.tiktokv.com","xdevice-api.tiktokv.com","sami.tiktokv.com","sami-va.tiktokv.com","sami-sg.tiktokv.com"],"cat":"feature","danger":"high","desc":"用途不明。止めると何が壊れるか未確認","evidence":"scc.tiktokv.com 5件、xdevice-api 3件、sami系 4件。用途未特定","id":"feat_unknown","name":"用途未特定ホスト（scc/xdevice/sami）","presets":[],"unverified":true},{"cat":"preload","danger":"low","desc":"AWEWebViewPreloadManager等の先読みを止める候補","evidence":"クラス名strings実在。セレクタ・実在は未確認","id":"pre_webview","name":"WebView先読み停止","noop":[{"classes":["AWEWebViewPreloadManager","AWEWebViewPrefetchManager","BDWebViewPreloadManager"],"selectors":["preload","startPreload","prefetch","preload:completion:"]}],"presets":["focus","max"],"unverified":true},{"cat":"preload","danger":"low","desc":"広告カード等の先読みを止める候補","evidence":"AWEAdCardPreloadManager等クラス名strings実在。未確認","id":"pre_ad","name":"広告先読み停止","noop":[{"classes":["AWEAdCardPreloadManager","AWEAdLynxGurdPreloadManager"],"selectors":["preload","startPreload","prefetch","preload:completion:"]}],"presets":["safe","focus","max"],"unverified":true},{"cat":"preload","danger":"low","desc":"視聴に不要な先読みを止める候補","evidence":"AWEMusicPreloader、ACCShootWidgetPreloader、AWEStoragePreloader クラス名実在。未確認","id":"pre_misc","name":"音楽・撮影・ストレージ先読み停止","noop":[{"classes":["AWEMusicPreloader","ACCShootWidgetPreloader","AWEStoragePreloader"],"selectors":["preload","startPreload","prefetch","preload:completion:"]}],"presets":["focus","max"],"unverified":true},{"cat":"preload","danger":"medium","desc":"基盤を止めるため影響範囲が広い可能性","evidence":"クラス名strings実在。役割は推定・未確認","id":"pre_bd","name":"汎用先読み基盤停止（BDPreloadManager）","noop":[{"classes":["BDPreloadManager"],"selectors":["preload","startPreload","prefetch"]}],"presets":["max"],"unverified":true},{"cat":"preload","danger":"high","desc":"おすすめ視聴の滑らかさに直結。止めると読み込み待ちが増える","evidence":"AWEFeedPreloadManagerクラス名実在。未確認","id":"pre_feed","name":"フィード先読み停止","noop":[{"classes":["AWEFeedPreloadManager","AWEFollowingFeedPreloadManager"],"selectors":["preload","startPreload","prefetch","preloadNextCellIfNeeded"]}],"presets":[],"unverified":true},{"cat":"init","danger":"medium","desc":"リソース更新基盤の初期化を止める候補","evidence":"GeckoManagerクラス名strings実在（3件）。セレクタ未確認","id":"init_gecko","name":"Gecko初期化停止","noop":[{"classes":["GeckoManager"],"selectors":["start","setup","startWithConfig:","setupWithConfig:"]}],"presets":["max"],"unverified":true}],"neverBlock":{"hosts":["api.tiktokv.com","webcast.tiktokv.com","webcast-va.tiktokv.com","webcast-useast1a.tiktokv.com","webcast-mp-sg.tiktokv.com"],"note":"おすすめ・ライブ・プロフィールに必要なため対象外（dylib側でも保護）","paths":["/aweme/v2/feed","/service/2/device_register","/service/2/dsign"]},"note":"TikTok 48.1.0 strings解析に基づく候補。danger: low/medium/high。presets: safe=安全軽量, focus=おすすめ視聴特化, max=最大軽量・実験的。unverified=trueは実機未確認。","version":1};
+const TWEAK_DYLIB_SIZE = 72608;
+const TWEAK_DYLIB_B64 = [
+"z/rt/gwAAAEAAAAABgAAABIAAACIBwAAhQAQAAAAAAAZAAAAeAIAAF9fVEVYVAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAA",
+"AAAAAAAAgAAAAAAAAAUAAAAFAAAABwAAAAAAAABfX3RleHQAAAAAAAAAAAAAX19URVhUAAAAAAAAAAAAAABAAAAAAAAA9CAAAAAA",
+"AAAAQAAAAgAAAAAAAAAAAAAAAAQAgAAAAAAAAAAAAAAAAF9fc3R1YnMAAAAAAAAAAABfX1RFWFQAAAAAAAAAAAAA9GAAAAAAAAA4",
+"AQAAAAAAAPRgAAACAAAAAAAAAAAAAAAIBACAHgAAAAwAAAAAAAAAX19pbml0X29mZnNldHMAAF9fVEVYVAAAAAAAAAAAAAAsYgAA",
+"AAAAAAQAAAAAAAAALGIAAAIAAAAAAAAAAAAAABYAAAAAAAAAAAAAAAAAAABfX2djY19leGNlcHRfdGFiX19URVhUAAAAAAAAAAAA",
+"ADBiAAAAAAAASAAAAAAAAAAwYgAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAF9fY3N0cmluZwAAAAAAAABfX1RFWFQAAAAA",
+"AAAAAAAAeGIAAAAAAADPAgAAAAAAAHhiAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAX19vYmpjX21ldGhuYW1lAF9fVEVY",
+"VAAAAAAAAAAAAABHZQAAAAAAABwDAAAAAAAAR2UAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAABfX3Vud2luZF9pbmZvAAAA",
+"X19URVhUAAAAAAAAAAAAAGRoAAAAAAAAXBAAAAAAAABkaAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABkAAAA4AQAAX19E",
+"QVRBX0NPTlNUAAAAAACAAAAAAAAAAEAAAAAAAAAAgAAAAAAAAABAAAAAAAAAAwAAAAMAAAADAAAAEAAAAF9fZ290AAAAAAAAAAAA",
+"AABfX0RBVEFfQ09OU1QAAAAAAIAAAAAAAADwAAAAAAAAAACAAAADAAAAAAAAAAAAAAAGAAAAAAAAAAAAAAAAAAAAX19jZnN0cmlu",
+"ZwAAAAAAAF9fREFUQV9DT05TVAAAAADwgAAAAAAAACAFAAAAAAAA8IAAAAMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABfX29i",
+"amNfaW1hZ2VpbmZvX19EQVRBX0NPTlNUAAAAABCGAAAAAAAACAAAAAAAAAAQhgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"ABkAAAA4AQAAX19EQVRBAAAAAAAAAAAAAADAAAAAAAAAAEAAAAAAAAAAwAAAAAAAAABAAAAAAAAAAwAAAAMAAAADAAAAAAAAAF9f",
+"b2JqY19jbGFzc3JlZnNfX0RBVEEAAAAAAAAAAAAAAMAAAAAAAABoAAAAAAAAAADAAAADAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAA",
+"AAAAX19vYmpjX3NlbHJlZnMAAF9fREFUQQAAAAAAAAAAAABowAAAAAAAAFgBAAAAAAAAaMAAAAMAAAAAAAAAAAAAAAUAABAAAAAA",
+"AAAAAAAAAABfX2JzcwAAAAAAAAAAAAAAX19EQVRBAAAAAAAAAAAAAMDBAAAAAAAAeAAAAAAAAAAAAAAAAwAAAAAAAAAAAAAAAQAA",
+"AAAAAAAAAAAAAAAAABkAAABIAAAAX19MSU5LRURJVAAAAAAAAAAAAQAAAAAAoBsAAAAAAAAAAAEAAAAAAKAbAAAAAAAAAQAAAAEA",
+"AAAAAAAAAAAAADQAAIAQAAAAAAABANgEAAAzAACAEAAAAAAAAAAAAAAAAgAAABgAAAAABQEAjQAAALAOAQDwDAAACwAAAFAAAAAA",
+"AAAAYAAAAGAAAAAAAAAAYAAAAC0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADQDQEAOAAAAAAAAAAAAAAAAAAAAAAAAAAsAAAA",
+"GAAAAABAAAAAQAAAAAAAAAAAAAANAAAAOAAAABgAAAAAAAAAAAAAAAAAAABAcnBhdGgvVGlrVG9rTGl0ZVR3ZWFrLmR5bGliAAAA",
+"ABsAAAAYAAAATExENFVVMUShQ5yfuVIVDzIAAAAgAAAAAgAAAAAADwAABhIAAQAAAAQAAAAGARUADAAAAFgAAAAYAAAAAAAAAAAA",
+"Ew4AACwBL1N5c3RlbS9MaWJyYXJ5L0ZyYW1ld29ya3MvRm91bmRhdGlvbi5mcmFtZXdvcmsvRm91bmRhdGlvbgAAAAAAAAwAAABg",
+"AAAAGAAAAAAAAAAAABMOAACWAC9TeXN0ZW0vTGlicmFyeS9GcmFtZXdvcmtzL0NvcmVGb3VuZGF0aW9uLmZyYW1ld29yay9Db3Jl",
+"Rm91bmRhdGlvbgAAAAAAAAwAAAA4AAAAGAAAAAAAAAAAAOQAAAABAC91c3IvbGliL2xpYm9iamMuQS5keWxpYgAAAAAAAAAADAAA",
+"ADgAAAAYAAAAAAAAAAAARwUAAAEAL3Vzci9saWIvbGliU3lzdGVtLkIuZHlsaWIAAAAAAAAmAAAAEAAAANgEAQAoAAAAKQAAABAA",
+"AAAABQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPxvuqn6ZwGp+F8CqfZXA6n0TwSp/XsFqf1DAZH/Aw3RHyAD1Wj/AVgI",
+"AUD5qAMa+GEIAJT1AwCqHyAD1SD+A1haCACUSAAAkADhAPmoAgCU4AUAtPMDAKofIAPVeAAEWIIFAhAfIAPV4QMYqiUIAJSgAQC0",
+"4gQCEB8gA9XgAxOq4QMYqh8IAJQfIAPVIf8DWBwIAJSAAAA3SAAAkCkAgFIJIQc5YgQCEB8gA9XgAxOq4QMYqhMIAJT0AwCqWgAA",
+"kEAHQPkfIAPVgf0DWOErAPkMCACU4gMAqh8gA9Uh/QNY4AMUquEnAPkGCACUgAEANAICAhAfIAPV4AMTquEDGKoACACUJggAlAcA",
+"ABQg/wEQHyAD1SgDAJReAgAUHyAD1cD6AVhWAACQwOoA+SIBAhAfIAPV4AMTquEDGKrxBwCU9AMAqkAHQPnhK0D57QcAlOIDAKrg",
+"AxSq4SdA+ekHAJQAAQA0Yv8BEB8gA9XgAxOq4QMYquMHAJQJCACUAwAAFB8gA9Wg9wFYVwAAkODuAPkC/wEQHyAD1eADE6rhAxiq",
+"2AcAlPQDAKpAB0D54StA+dQHAJTiAwCq4AMUquEnQPnQBwCUAAEANEL9ARAfIAPV4AMTquEDGKrKBwCU8AcAlAMAABQfIAPVgPQB",
+"WFkAAJAg8wD54vwBEB8gA9XgAxOq4QMYqr8HAJT0AwCqQAdA+eErQPm7BwCU4gMAquADFKrhJ0D5twcAlAABADQi+wEQHyAD1eAD",
+"E6rhAxiqsQcAlNcHAJQDAAAUHyAD1WDxAVhaAACQQPcA+cDqQPkfIAPVVPEDWOEDFKqmBwCU+DsA+fUbAPkgAQC14O5A+eEDFKqg",
+"BwCUoAAAtSDzQPnhAxSqnAcAlOBBALQ7AIBSHyAD1ZXrA1jA6kD54QMUqpUHAJT2AwCq4O5A+eEDFKqRBwCU+AMAqiDzQPnhAxSq",
+"jQcAlPkDAKpA90D54QMUqokHAJT6AwCqYvcBEB8gA9XgAxOq/DtA+eEDHKqCBwCU9wMAqh8gA9Ug6ANY4StA+X0HAJTiAwCq4AMX",
+"quEnQPl5BwCUIAEANGL1ARAfIAPV4AMTquEDHKpzBwCU4QMUqnEHAJQCAAAUAACA0h8gA9Uh6gNY+oMBqfjnAKn2AwD5ovIBEB8g",
+"A9XgAxWq4WcA+WUHAJSRAgCU9RtA+fY7QPlcAACQ+wsANB8gA9WA5ANY4StA+VwHAJT0AwCqHyAD1eHnA1gjZAAQHyAD1UTyAxAf",
+"IAPVAgCAUuACAJQfIAPVIecDWANmABAfIAPVhPEDEB8gA9XgAxSqAgCAUtcCAJQfIAPVQeYDWKNxABAfIAPVpPADEB8gA9XgAxSq",
+"AgCAUs4CAJQfIAPVYeUDWKNzABAfIAPVxO8DEB8gA9XgAxSqAgCAUsUCAJRg7gEQHyAD1VkHAJQAAwC09AMAqsDuARAfIAPVTgcA",
+"lOEDAKqDdAAQHyAD1QTuAxAfIAPV4AMUqgIAgFK1AgCUYO4BEB8gA9VDBwCU4QMAqqN/ABAfIAPV5OwDEB8gA9XgAxSqAgCAUqoC",
+"AJQA7gEQHyAD1T4HAJQAAwC09AMAqmDuARAfIAPVMwcAlOEDAKpDiwAQHyAD1STrAxAfIAPV4AMUqgIAgFKaAgCUAO4BEB8gA9Uo",
+"BwCU4QMAqgOMABAfIAPVBOoDEB8gA9XgAxSqAgCAUo8CAJSi5gEQHyAD1eADE6rhAxaq/QYAlPQDAKofIAPVgNcDWOErQPn4BgCU",
+"4gMAquADFKrhJ0D59AYAlOAqADTC5AEQHyAD1eADE6rhAxaq7gYAlADkAE/ggwut4IMMrR8gA9Xh3ANY4sMFkaODA9HgHwD54U8A",
+"+QQCgFLjBgCU4C8A+YAoALTow0D5CAFA+egjAPkJAAAU4sMFkaODA9HgH0D54U9A+QQCgFLXBgCU4C8A+QAnALQTAIDSBQAAFOjP",
+"RalzBgCRfwII62D+/1Tow0D5CAFA+ekjQPkfAQnrYAAAVOAfQPnpBgCU6L9A+fMzAPkTeXP4HyAD1WDSA1jhK0D5wQYAlOIDAKrz",
+"PwD54AMTquEnQPm8BgCUIP3/NADkAE/ggwqt4IMJreEDR6lC+AEQHyAD1bQGAJTiwwSR48MIkeA3APnhT0D5BAKAUq4GAJTgRwD5",
+"QPv/tOijQPkIAUD56EMA+QkAABTiwwSR48MIkeA3QPnhT0D5BAKAUqIGAJTgRwD5wPn/tBMAgNIMAAAUgAtA+fMDAPnhZ0D5wvUB",
+"EB8gA9WYBgCUxAEAlOjPSKlzBgCRfwII64D9/1Too0D5CAFA+elDQPkfAQnrYAAAVOA3QPmtBgCU6J9A+fNLAPkTeXP44AMTqqsG",
+"AJQg/f+09AMAqvNrAPkA5ABP4IMIreCDB63hA0epYvMBEB8gA9V9BgCU4sMDkePDBpHgUwD54U9A+QQCgFJ3BgCU4FsA+eD7/7To",
+"g0D5CAFA+ehXAPkIAAAU4sMDkePDBpHhg0mpBAKAUmwGAJTgWwD5gPr/tBMAgNIFAAAU6E9LqXMGAJF/AgjrgP7/VOiDQPkIAUD5",
+"6VdA+R8BCetgAABU4FNA+X4GAJTof0D5818A+QB5c/jgbwD5dgYAlPkDAKoXAIBSKACAUgcAABR2AAC04AMWql0GAJQIAIBSNwCA",
+"Uvr8Bzb6Awiq4AMUquEDGar3AAA2ZAYAlCD8/7T1AwCq4AMUql0GAJQFAAAUWAYAlPUDAKrgAxSqFf7/tP/vALnhswORTwYAlPYD",
+"AKro70C56Pz/NBMAgNLAenP4RgYAlB8AGevAAABUcwYAkejvQLl/AgjrI///VN7//xfgAxaqOgYAlOADFao1BgCU9uYAEB8gA9WA",
+"DAC09QMAqhMAQDkzDAA0YR4AE+ADFqoCAYBSKAYAlIAAALSzHkA4U///NVkAABRoHgASCQEBUT/ZAHHIAABUqgCA0goBwPIKCODy",
+"SSXJmmkAADcfjQBxwQkAVP/HALkbAIBS+AMbqrweQDjcBAA0iMMAUQgdABIfKQBxY///VJYfABOA4gAQHyAD1eEDFqoCAYBSCgYA",
+"lID+/7X4AAA3iB8AEjgAgFIfAQFxXAAAkMD9/1Q3AAAU+wAAN4gfABI7AIBSH+kAcVwAAJDA/P9UMAAAFEDgABAfIAPV4QMWquIB",
+"gFL2BQCUXAAAkCAFALTox0C5CAUAEejHALk7AIBS2f//F+jHQLkfDQBx6CefGn8DCGpcAACQwAMAVGgeABIfjQBxgAQAVB8BAXFA",
+"BABU7MdAuZ8FAHHJugAQHyAD1Uq6ABAfIAPVSQGJmp8BAHGKuQAQHyAD1UkBiZqfBQBxKrgAEB8gA9XLtwAQHyAD1WoBipqfAQBx",
+"K7cAEB8gA9VqAYqaH9kBcSMRipoVAAAUgAtA+egnTanoJwCp4WdA+aLcARAfIAPVvwUAlOsAAJRt//8X6sdAuV8FAHHotQAQHyAD",
+"1Wm1ABAfIAPVKAGIml8BAHGptAAQHyAD1SMBiJriAgAS5IMDkeADFKrhAxmqOgEAlIDr/zSAC0D5/wIAcqjcARAfIAPVadsBEB8g",
+"A9UqEYia6CdNqemrAKnoAwD54WdA+YLZARAfIAPV3///F/UbQPngAxWqngUAlKgDWvgfIAPViasBWCkBQPk/AQjr4QEAVP8DDZH9",
+"e0Wp9E9EqfZXQ6n4X0Kp+mdBqfxvxqjAA1/WQPdA+eEDFKqKBQCUHwAA8fsHnxru/f8XgwUAlP+DBdH8bxCp+mcRqfhfEqn2VxOp",
+"9E8Uqf17Fan9QwWRHyAD1QioAVgIAUD5qAMa+B8gA9UAqANYHyAD1YGsA1h1BQCU8wMAqsD9/xAfIAPV4UMBkaMFAJTiK0D5HwAA",
+"cUQYQPpYAACQVwAAkCACAFQfIAPVgKUDWB8gA9XBqgNYZQUAlB8gA9WhqgNYYgUAlAFrQPmCuQEQHyAD1V4FAJTiAwCq4W5A+eAD",
+"E6paBQCUHyAD1UCkA1gfIAPVwakDWFUFAJQfIAPVoakDWFIFAJSgAgC0FGtA+WK4ARAfIAPV9QMAquEDFKpLBQCU4gMAqvZuQPng",
+"AxOq4QMWqkYFAJQitgEQHyAD1eADFarhAxSqQQUAlOIDAKrgAxOq4QMWqj0FAJQgAYBSIQCAUiIAgFJpBQCUHyAD1WGmA1g2BQCU",
+"IAEAtAFrQPniswEQHyAD1TEFAJTiAwCq4W5A+eADE6otBQCUAOQAT+CDAa3ggwCtHyAD1cGkA1jiQwCR48MBkeADE6rhBwD5BAKA",
+"UiIFAJSgBwC09QMAqugTQPlJAACQSgAAkEsAAJAcAUD5SAAAkFsAAJANAAAU4kMAkePDAZHgAxOq4QdA+QQCgFISBQCU9QMAqkkA",
+"AJBKAACQSwAAkEgAAJAABQC0FACA0jaBQPlXhUD5eD1A+RlBQPkEAAAUlAYAkb8CFOuA/f9U6BNA+QgBQPkfARzrYAAAVOADE6oe",
+"BQCU6A9A+QJ5dPhgG0D54QMWqvgEAJRA/v+04gMAqh8gA9VAmANY4QMXqgMAgNIEAIDS8AQAlPoDAKofIAPVoJcDWOEDGKrrBACU",
+"4gMAquADGqrhAxmq5wQAlCD8BzYCAAAUGgCA0qgDWvgfIAPVqZQBWCkBQPk/AQjrQQEAVOADGqr9e1Wp9E9UqfZXU6n4X1Kp+mdR",
+"qfxvUKn/gwWRwANf1tEEAJRIAACQCCFHOUgAADbAA1/W+F+8qfZXAan0TwKp/XsDqf3DAJHzAwCqVgAAkMDiQPkfIAPVQZkDWMUE",
+"AJRXAACQ6BpB+Qj9UtPICAC1IAGAUiEAgFIiAIBS7QQAlB8gA9XhlgNYugQAlMAHALQfIAPVYZUDWEKmARAfIAPVtAQAlPQDAKof",
+"IAPV4ZYDWIKmARAfIAPV4AMTqq0EAJQfIAPVYZYDWIIAgFKpBACU8wMAqlgAAJAAJ0D5HyAD1dWVA1jhAxWq4gMUqqEEAJQgAgC1",
+"HyAD1UCOA1gfIAPVAZUDWJsEAJQfIAPV4ZQDWOIDFKoDAIDSBACA0pUEAJQAJ0D54QMVquIDFKqRBACUoAIAtB8gA9XBkwNY9AMA",
+"qowEAJQfIAPVgZMDWOADFKriAxOqhwQAlB8gA9UhkwNY4AMUqoMEAJQfIAPV4ZIDWOADE6p/BACU6BpB+QgBAIvoGgH5wOJA+R8g",
+"A9UhkgNY/XtDqfRPQqn2V0Gp+F/EqHQEABT4X7yp9lcBqfRPAqn9ewOp/cMAkfUDAKoAAIBSFQYAtPQDAarBBQC0+AMEqvMDA6rg",
+"AxWq4QMUqvYDAqqCAwA0fgQAlPcDAKqAAwC0mAAAtOADF6qaBACUAAMA+fgDFaqWAAA04AMVqnEEAJT4AwCq4AMXql8EAJTjAwCq",
+"4AMYquEDFKriAxOqigQAlAACADTgAxWq4QMUqlYBADRnBACU9wMAqkABALUMAAAUXQQAlPcDAKrA/P+1AACAUggAABRYBACU9wMA",
+"qoAAALTgAxeq4QMTqnQEAJQgAIBS/XtDqfRPQqn2V0Gp+F/EqMADX9b/AwHR9lcBqfRPAqn9ewOp/cMAkfMDA6r0AwGq9QMAqh8g",
+"A9VAjQNY4AcA+eADAqqUAQCU4gMAquADFarhAxSq4wMTquQHQPn9e0Op9E9CqfZXQan/AwGRgAAf1v/DAdH8bwGp+mcCqfhfA6n2",
+"VwSp9E8Fqf17Bqn9gwGR8wMDqvYDAqr0AwGq9QMAqjoAAPBAM0D5HyAD1eF9A1gQBACU4gMAqh8gA9WhfQNY4AMWqgsEAJRACAA0",
+"HyAD1ZiEA1jgAxaq4QMYqgUEAJT5AwCqHyAD1ReEA1jgAxaq4QMXqv8DAJThAwCq4AMZquQBAJRgBgA0OwAA8HkLQPngAxaq4QMY",
+"qvYDAJQ4kQEQHyAD1R8AAPEcA4Ca4AMWquEDF6rvAwCUHwAA8QgDgJofIAPV+HkDWPwjAKmijgEQHyAD1eADGarhAxiq5QMAlBH/",
+"/5fgAxaq4QMXquEDAJQfIAPVoX4DWN4DAJSgAAC04AMWquEDF6raAwCUAwAAFICWARAfIAPVVjNA+WgLQPngAwD54pYBEB8gA9Xg",
+"Awiq4QMYqs8DAJTiAwCqHyAD1cF+A1jgAxaqygMAlPYDAKofIAPVpIADWOADFarhAxSq4gMWquMDE6r9e0ap9E9FqfZXRKn4X0Op",
+"+mdCqfxvQan/wwGRgAAf1v8DAdH2VwGp9E8Cqf17A6n9wwCR8wMEqvQDA6r1AwGq9gMAqh8gA9UAfgNY4AcA+eADAqoWAQCU4gMA",
+"quADFqrhAxWq4wMUquQDE6rlB0D5/XtDqfRPQqn2V0Gp/wMBkaAAH9b/AwHR9lcBqfRPAqn9ewOp/cMAkfMDA6r0AwGq9QMAqh8g",
+"A9VAewNY4AcA+eADAqr+AACU4gMAquADFarhAxSq4wMTquQHQPn9e0Op9E9CqfZXQan/AwGRgAAf1v/DAdH8bwGp+mcCqfhfA6n2",
+"VwSp9E8Fqf17Bqn9gwGR9QMCqvMDAar0AwCqOQAA8CAzQPkfIAPVQWsDWHsDAJTiAwCqHyAD1QFrA1jgAxWqdgMAlEAIADQfIAPV",
+"93EDWOADFarhAxeqcAMAlPgDAKofIAPVdnEDWOADFarhAxaqagMAlOEDAKrgAxiqTwEAlGAGADQ6AADwWAtA+eADFarhAxeqYQMA",
+"lJd+ARAfIAPVHwAA8fsCgJrgAxWq4QMWqloDAJQfAADx6AKAmh8gA9VXZwNY+yMAqQJ8ARAfIAPV4AMYquEDF6pQAwCUfP7/l+AD",
+"FarhAxaqTAMAlB8gA9UBbANYSQMAlKAAALTgAxWq4QMWqkUDAJQDAAAU4IMBEB8gA9U1M0D5SAtA+eADAPlChAEQHyAD1eADCKrh",
+"AxeqOgMAlOIDAKofIAPVIWwDWOADFao1AwCU9QMAqh8gA9XDbgNY4AMUquEDE6riAxWq/XtGqfRPRan2V0Sp+F9DqfpnQqn8b0Gp",
+"/8MBkWAAH9b/wwHR/G8BqfpnAqn4XwOp9lcEqfRPBan9ewap/YMBkfcDAqrzAwGq9AMAqjsAAPBgC0D5HyAD1cFeA1gXAwCU4gMA",
+"qh8gA9WBXgNY4AMXqhIDAJRgCQA0PAAA8IAzQPkfIAPV9WYDWOEDFariAxeqCgMAlGAIALT2AwCqHyAD1VlkA1jhAxmqBAMAlPoD",
+"AKofIAPV+GMDWOADFqrhAxiq/gIAlOEDAKrgAxqq4wAAlIAGADR6C0D54AMWquEDGar2AgCUN3EBEB8gA9UfAADx+QKAmuADFqrh",
+"Axiq7wIAlB8AAPHoAoCaHyAD1fdZA1j5IwCpom4BEB8gA9XgAxqq4QMXquUCAJQR/v+X4AMWquEDGKrhAgCUHyAD1aFeA1jeAgCU",
+"oAAAtOADFqrhAxiq2gIAlAMAABSAdgEQHyAD1ZYzQPloC0D54AMA+eJ2ARAfIAPV4AMIquEDF6rPAgCU4gMAquADFqrhAxWqywIA",
+"lB8gA9WhXgNYyAIAlPcDAKofIAPVY2EDWOADFKrhAxOq4gMXqv17Rqn0T0Wp9ldEqfhfQ6n6Z0Kp/G9Bqf/DAZFgAB/W9E++qf17",
+"Aan9QwCR8wMBqvQDAKqyAQCUAAEANB8gA9UiXwNY4AMUquEDE6r9e0Gp9E/CqEAAH9b9e0Gp9E/CqMADX9b0T76p/XsBqf1DAJHz",
+"AwGq9AMAqqEBAJQAAQA0HyAD1UJdA1jgAxSq4QMTqv17Qan0T8KoQAAf1v17Qan0T8KowANf1v+DAdH6ZwGp+F8CqfZXA6n0TwSp",
+"/XsFqf1DAZHzAwCqHyAD1YBMA1gfIAPVQU0DWIsCAJTiAwCqHyAD1QFNA1jgAxOqhgIAlAAJADQfIAPVtFMDWOADE6rhAxSqgAIA",
+"lEAIALTgAxOq4QMUqnwCAJQfIAPV1lIDWOEDFqp4AgCU9wMAquADE6rhAxSqdAIAlB8gA9UVUgNY4QMVqnACAJThAwCq4AMXqlUA",
+"AJTgBQA0OAAA8BcLQPngAxOq4QMUqmcCAJThAxaqZQIAlBZfARAfIAPVHwAA8dkCgJrgAxOq4QMUql4CAJThAxWqXAIAlB8AAPHI",
+"AoCaHyAD1ZZHA1j5IwCpQlwBEB8gA9XgAxeq4QMWqlICAJR+/f+XHyAD1eFNA1jgAxOqTQIAlPcDAKrgAxOq4QMUqkkCAJTzAwCq",
+"4QMVqkYCAJQfIAPVQUsDWEMCAJSgAQC04AMTquEDFao/AgCUCwAAFOADE6r9e0Wp9E9EqfZXQ6n4X0Kp+mdBqf+DAZHAA1/WIGIB",
+"EB8gA9UfIAPVU0EDWAgLQPngAwD5YmIBEB8gA9XgAwiq4QMWqisCAJTiAwCqHyAD1UFKA1jgAxOqJgIAlOIDAKofIAPVoUgDWOAD",
+"F6ohAgCU4AMXqv17Ran0T0Sp9ldDqfhfQqn6Z0Gp/4MBkVgCABT8b7qp+mcBqfhfAqn2VwOp9E8Eqf17Ban9QwGR/8MM0R8gA9Vo",
+"OgFYCAFA+agDGvgIAAGqKB8AtPMDAar0AwCqoQIAtB8gA9WVRQNYIlYBEB8gA9XgAxOq4QMVqgECAJTAHQA3YlYBEB8gA9XgAxOq",
+"4QMVqvsBAJQAHQA3olYBEB8gA9XgAxOq4QMVqvUBAJRAHAA3dBYAtDsAAPBhy0D5glYBEB8gA9XgAxSq7QEAlEAbADcfIAPVQUID",
+"WKJWARAfIAPV4AMUquYBAJRgGgA3PAAA8IHPQPnCVgEQHyAD1eADFKrfAQCUgBkANwDkAE/gAwit4AMHrR8gA9W2QQNYHyAD1bo6",
+"A1jigwORo4MD0eADFqrhAxqqBAKAUtEBAJSgAwC09wMAquh7QPkVAUD5GQCA0njLQPnoe0D5CAFA+R8BFetgAABU4AMWquYBAJTo",
+"d0D5Anl5+OADFKrhAxiqwAEAlKAPADc5BwCR/wIZ60H+/1TigwORo4MD0eADFqrhAxqqBAKAUrYBAJT3AwCqAP3/tQDkAE/gAwat",
+"4AMFrR8gA9W2PANY4oMCkeODCJHgAxaq4QMaqgQCgFKpAQCUoAMAtPcDAKroW0D5FQFA+RkAgNKYz0D56FtA+QgBQPkfARXrYAAA",
+"VOADFqq+AQCU6FdA+QJ5efjgAxSq4QMYqpgBAJSgCgA3OQcAkf8CGetB/v9U4oMCkeODCJHgAxaq4QMaqgQCgFKOAQCU9wMAqgD9",
+"/7UA5ABP4AMEreADA60fIAPVIDgDWOKDAZHjgwaR4A8A+eEDGqoEAoBSgQEAlAAIALT5AwCq6DtA+RYBQPkoAADw+EMBEB8gA9X6",
+"BwD5DAAAFOKDAZHjgwaR4A9A+eEHQPkEAoBScgEAlPkDAKo7AADwPAAA8CgAAPCgBQC0FwCA0ho1QPl7y0D5iM9A+egLAPkEAAAU",
+"9wYAkT8DF+ug/f9U6DtA+QgBQPkfARbrYAAAVOAPQPl/AQCU6DdA+RV5d/jgAxWq4QMaqqI+ARAfIAPVVwEAlPwDAKrgAxWq4QMa",
+"quIDGKpSAQCUfP3/tPUDAKrgAxSq4QMbquIDHKpMAQCUoPz/NCAAgFITBwC09QYAtOADE6rhC0D54gMVqkQBAJSg+/81IACAUjAA",
+"ABTTBQC0AOQAT+ADAq3gAwGtHyAD1XQuA1gfIAPV9SYDWOKDAJHjgwSR4AMUquEDFaoEAoBSMwEAlCAEALT2AwCq6BtA+RgBQPk5",
+"AADwGgCA0jfPQPnoG0D5CAFA+R8BGOtgAABU4AMUqkcBAJToF0D5Anl6+OADE6rhAxeqIQEAlMD7BzdaBwCR3wIa60H+/1TigwCR",
+"44MEkeADFKrhAxWqBAKAUhcBAJT2AwCqAACAUvb8/7UCAAAUAACAUqgDWvgfIAPVaRoBWCkBQPk/AQjrIQEAVP/DDJH9e0Wp9E9E",
+"qfZXQ6n4X0Kp+mdBqfxvxqjAA1/WAAEAlP/DAdH8bwGp+mcCqfhfA6n2VwSp9E8Fqf17Bqn9gwGRYBoAtPMDAKqAPAEQHyAD1RQB",
+"AJT1AwCqHyAD1TQkA1jgAxOq4QMUquIDFarvAACU4BgANOADE6rhAxWq6wAAlPMDAKpAGAC0gDsBEB8gA9UEAQCU9QMAquADE6rh",
+"AxSq4gMVquEAAJRAAQA04AMTquEDFardAACU9QMAqgYAABQ/BABxwRgAVCABAJQcAQCUFQCA0joAAPBAM0D5HyAD1RYWA1jhAxaq",
+"0AAAlOIDAKofIAPVtxUDWOADFarhAxeqygAAlL8CAPHoA4AaiAQAN0A4ARAfIAPV4gAAlPUDAKrgAxOq4QMUquIDFaq/AACUQAEA",
+"NOADE6rhAxWquwAAlPUDAKoGAAAUPwQAcYEUAFT+AACU+gAAlBUAgNIfIAPVwA4DWOEDFqqwAACU4gMAquADFarhAxeqrAAAlIAQ",
+"ADRAM0D5HyAD1UEaA1jiAxWqpgAAlPUDAKqgDwC0HyAD1dcXA1jgAxWq4QMXqp8AAJT4AwCqHyAD1VYXA1jgAxWq4QMWqpkAAJTh",
+"AwCq4AMYqn7+/5fADQA0OwAA8HgLQPngAxWq4QMXqpAAAJR3JAEQHyAD1R8AAPH5AoCa4AMVquEDFqqJAACUHwAA8egCgJofIAPV",
+"Nw0DWPkjAKniMAEQHyAD1eADGKrhAxeqfwAAlKv7/5cgGAEQHyAD1ZkAAJT4AwCq4AMTquEDFKriAxiqdgAAlIAEADTgAxWq4QMW",
+"qnIAAJQfIAPVwRADWG8AAJSgAAC04AMVquEDFqprAACUAwAAFKAoARAfIAPVWTNA+WgLQPngAwD5AikBEB8gA9XgAwiq4QMXqmAA",
+"AJTiAwCqHyAD1eEQA1jgAxmqWwAAlOIDAKrgAxOq4QMYqlcAAJQvAAAUPwQAcSEIAFSbAACUlwAAlKATARAfIAPVbQAAlPgDAKrg",
+"AxOq4QMUquIDGKpKAACUYAQANOADFarhAxaqRgAAlB8gA9VBCwNYQwAAlKAAALTgAxWq4QMWqj8AAJQDAAAUICMBEB8gA9VUM0D5",
+"aAtA+eADAPmCIwEQHyAD1eADCKrhAxeqNAAAlOIDAKofIAPVYQsDWOADFKovAACUHyAD1SELA1gsAACU4gMAquADE6rhAxiqKAAA",
+"lCAAgFL9e0ap9E9FqfZXRKn4X0Op+mdCqfxvQan/wwGRwANf1j8EAHFBAQBUEwCAUgQAABQ/BABxwQAAVDMAgFJfAACUWwAAlOAD",
+"E6ru//8XVQAAlMADX9bAA1/WwANf1gAAgNLAA1/WAACA0sADX9YAAIDSwANf1gAAgFLAA1/WAACAUsADX9YAAIBSwANf1hAAANAQ",
+"AkD5AAIf1hAAANAQBkD5AAIf1hAAANAQDkD5AAIf1hAAANAQEkD5AAIf1hAAANAQFkD5AAIf1hAAANAQGkD5AAIf1hAAANAQHkD5",
+"AAIf1hAAANAQIkD5AAIf1hAAANAQJkD5AAIf1hAAANAQKkD5AAIf1hAAANAQLkD5AAIf1hAAANAQMkD5AAIf1hAAANAQNkD5AAIf",
+"1hAAANAQOkD5AAIf1hAAANAQQkD5AAIf1hAAANAQRkD5AAIf1hAAANAQSkD5AAIf1hAAANAQTkD5AAIf1hAAANAQUkD5AAIf1hAA",
+"ANAQVkD5AAIf1hAAANAQWkD5AAIf1hAAANAQXkD5AAIf1hAAANAQYkD5AAIf1hAAANAQZkD5AAIf1hAAANAQakD5AAIf1hAAANAQ",
+"bkD5AAIf1gBAAAD/m0UBOwBUAABUDKAHA2AsAACMAQygAQOYAXwAAJQCDKgCA6ACmAIAALgEeLQFA7AFOAAA6AWEAZAHA+wGVAAA",
+"AAABfWweAABUaWtUb2tMaXRlVHdlYWs6IG5vIGNvbmZpZyBmb3VuZCwgaW5hY3RpdmUAbG9nAGJsb2NrSG9zdHMAYmxvY2tIb3N0",
+"Q29udGFpbnMAYmxvY2tQYXRocwBibG9ja0hvc3RQYXRocwBUaWtUb2tMaXRlVHdlYWsgc3RhcnQgaG9zdHM9JWx1IGhvc3RDb250",
+"YWlucz0lbHUgcGF0aHM9JWx1IGhvc3RQYXRocz0lbHUgbm9vcD0lbHUAbm9vcABUVEh0dHBSZXF1ZXN0Q2hyb21pdW0Ac2V0VVJM",
+"OgBzZXRVcmxTdHJpbmc6AFRUSHR0cFRhc2tDaHJvbWl1bQByZXN1bWUAcnVuUmVxdWVzdEZpbHRlcnNBbmRTdGFydABUaWtUb2tM",
+"aXRlVHdlYWsuanNvbgBGcmFtZXdvcmtzL1Rpa1Rva0xpdGVUd2Vhay5qc29uAFRpa1Rva0xpdGVUd2Vhay5sb2cACgBibG9jayBo",
+"b3N0PSVAIHBhdGg9JUAAPwBob3N0AHBhdGhOb3RDb250YWlucwAvYXdlbWUvdjIvZmVlZAAvc2VydmljZS8yL2RldmljZV9yZWdp",
+"c3RlcgAvc2VydmljZS8yL2RzaWduAGFwaS50aWt0b2t2LmNvbQB3ZWJjYXN0AHRpa3Rva2NkbgAvAGh0dHBzOi8vYmxvY2tlZC5p",
+"bnZhbGlkJUAAcmVxdWVzdABVUkwAdXJsU3RyaW5nAGJsb2NrLXRhc2sgaG9zdD0lQCBwYXRoPSVAAGNsYXNzZXMAbm9vcCBza2lw",
+"IG1pc3NpbmctY2xhc3M9JUAAc2VsZWN0b3JzAG5vb3Agc2tpcCB1bnNhZmUtZW5jb2RpbmcgJUAuJUAAbm9vcCBpbnN0YWxsZWQg",
+"JUAuJUAga2luZD0lQABjbGFzcwBpbnN0YW5jZQBybk5vT1JWAEAjQmNDc1NpSWxMcVEqAG9iamVjdEZvcktleWVkU3Vic2NyaXB0",
+"OgBib29sVmFsdWUAY2xhc3MAaXNLaW5kT2ZDbGFzczoAY291bnQAc3RyaW5nV2l0aEZvcm1hdDoAZGF0YVRhc2tXaXRoUmVxdWVz",
+"dDpjb21wbGV0aW9uSGFuZGxlcjoAZGF0YVRhc2tXaXRoVVJMOmNvbXBsZXRpb25IYW5kbGVyOgB1cGxvYWRUYXNrV2l0aFJlcXVl",
+"c3Q6ZnJvbURhdGE6Y29tcGxldGlvbkhhbmRsZXI6AGRvd25sb2FkVGFza1dpdGhSZXF1ZXN0OmNvbXBsZXRpb25IYW5kbGVyOgBh",
+"cnJheQBzdHJpbmdXaXRoVVRGOFN0cmluZzoAc3RyaW5nQnlEZWxldGluZ0xhc3RQYXRoQ29tcG9uZW50AHN0cmluZ0J5QXBwZW5k",
+"aW5nUGF0aENvbXBvbmVudDoAYWRkT2JqZWN0OgBtYWluQnVuZGxlAGJ1bmRsZVBhdGgAZmlyc3RPYmplY3QAY291bnRCeUVudW1l",
+"cmF0aW5nV2l0aFN0YXRlOm9iamVjdHM6Y291bnQ6AGRhdGFXaXRoQ29udGVudHNPZkZpbGU6AEpTT05PYmplY3RXaXRoRGF0YTpv",
+"cHRpb25zOmVycm9yOgBsb2NrAHN0cmluZ0J5QXBwZW5kaW5nU3RyaW5nOgBkYXRhVXNpbmdFbmNvZGluZzoAZmlsZUhhbmRsZUZv",
+"cldyaXRpbmdBdFBhdGg6AGRlZmF1bHRNYW5hZ2VyAGNyZWF0ZUZpbGVBdFBhdGg6Y29udGVudHM6YXR0cmlidXRlczoAc2Vla1Rv",
+"RW5kT2ZGaWxlAHdyaXRlRGF0YToAY2xvc2VGaWxlAGxlbmd0aAB1bmxvY2sAVVJMAGhvc3QAcGF0aABtdXRhYmxlQ29weQBzZXRV",
+"Ukw6AGlzRXF1YWxUb1N0cmluZzoAY29udGFpbnNTdHJpbmc6AGhhc1ByZWZpeDoAVVJMV2l0aFN0cmluZzoAYWJzb2x1dGVTdHJp",
+"bmcAcmVzcG9uZHNUb1NlbGVjdG9yOgAAAQAAABwAAAAHAAAAOAAAAAEAAAA8AAAAAgAAAB8AAAQDAAAEHwAAVA8AAAQHAAAEAQAA",
+"BAAAAALogAAAAEAAAFwAAABUAAAA9GAAAAAAAABcAAAA+FwAADBiAAADAAAADAALADgAAAAAAAAAtA0ABCQQAAGAEAAAGBIAAdgS",
+"AAAcFgAFpBYAA6AYAAD4HAACuCAABgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQ",
+"gAEAAAAAABCAAgAAAAAAEIADAAAAAAAQgAQAAAAAABCABQAAAAAAEIAGAAAAAAAQgAcAAAAAABCACAAAAAAAEIAJAAAAAAAQgAoA",
+"AAAAABCACwAAAAAAEIAMAAAAAAAQgA0AAAAAABCADgAAAAAAEIAPAAAAAAAQgBAAAAAAABCAEQAAAAAAEIASAAAAAAAQgBMAAAAA",
+"ABCAFAAAAAAAEIAVAAAAAAAQgBYAAAAAABCAFwAAAAAAEIAYAAAAAAAQgBkAAAAAABCAGgAAAAAAEIAbAAAAAAAQgBwAAAAAABCA",
+"KwAAAAAAEIAqAAAAAAAggMgHAAAAAAAAeGIAAAAAIAAqAAAAAAAAACoAAAAAACCAyAcAAAAAAACjYgAAAAAgAAMAAAAAAAAAKgAA",
+"AAAAIIDIBwAAAAAAAKdiAAAAACAACgAAAAAAAAAqAAAAAAAggMgHAAAAAAAAsmIAAAAAIAARAAAAAAAAACoAAAAAACCAyAcAAAAA",
+"AADEYgAAAAAgAAoAAAAAAAAAKgAAAAAAIIDIBwAAAAAAAM9iAAAAACAADgAAAAAAAAAqAAAAAAAggMgHAAAAAAAA3mIAAAAAIABR",
+"AAAAAAAAACoAAAAAACCAyAcAAAAAAAAwYwAAAAAgAAQAAAAAAAAAKgAAAAAAIIDIBwAAAAAAADVjAAAAACAAFQAAAAAAAAAqAAAA",
+"AAAggMgHAAAAAAAAS2MAAAAAIAAHAAAAAAAAACoAAAAAACCAyAcAAAAAAABTYwAAAAAgAA0AAAAAAAAAKgAAAAAAIIDIBwAAAAAA",
+"AGFjAAAAACAAEgAAAAAAAAAqAAAAAAAggMgHAAAAAAAAdGMAAAAAIAAGAAAAAAAAACoAAAAAACCAyAcAAAAAAAB7YwAAAAAgABkA",
+"AAAAAAAAKgAAAAAAIIDIBwAAAAAAAJVjAAAAACAAFAAAAAAAAAAqAAAAAAAggMgHAAAAAAAAqmMAAAAAIAAfAAAAAAAAACoAAAAA",
+"ACCAyAcAAAAAAADKYwAAAAAgABMAAAAAAAAAKgAAAAAAIIDIBwAAAAAAAN5jAAAAACAAAQAAAAAAAAAqAAAAAAAggMgHAAAAAAAA",
+"4GMAAAAAIAAVAAAAAAAAACoAAAAAACCAyAcAAAAAAAD2YwAAAAAgAAEAAAAAAAAAKgAAAAAAIIDIBwAAAAAAAPhjAAAAACAABAAA",
+"AAAAAAAqAAAAAAAggMgHAAAAAAAA/WMAAAAAIAAPAAAAAAAAACoAAAAAACCAyAcAAAAAAAANZAAAAAAgAA4AAAAAAAAAKgAAAAAA",
+"IIDIBwAAAAAAABxkAAAAACAAGgAAAAAAAAAqAAAAAAAggMgHAAAAAAAAN2QAAAAAIAAQAAAAAAAAACoAAAAAACCAyAcAAAAAAABI",
+"ZAAAAAAgAA8AAAAAAAAAKgAAAAAAIIDIBwAAAAAAAFhkAAAAACAABwAAAAAAAAAqAAAAAAAggMgHAAAAAAAAYGQAAAAAIAAJAAAA",
+"AAAAACoAAAAAACCAyAcAAAAAAABqZAAAAAAgAAEAAAAAAAAAKgAAAAAAIIDIBwAAAAAAAGxkAAAAACAAGQAAAAAAAAAqAAAAAAAg",
+"gMgHAAAAAAAAhmQAAAAAIAAHAAAAAAAAACoAAAAAACCAyAcAAAAAAACOZAAAAAAgAAMAAAAAAAAAKgAAAAAAIIDIBwAAAAAAAJJk",
+"AAAAACAACQAAAAAAAAAqAAAAAAAggMgHAAAAAAAAnGQAAAAAIAAaAAAAAAAAACoAAAAAACCAyAcAAAAAAAC3ZAAAAAAgAAcAAAAA",
+"AAAAKgAAAAAAIIDIBwAAAAAAAL9kAAAAACAAGgAAAAAAAAAqAAAAAAAggMgHAAAAAAAA2mQAAAAAIAAJAAAAAAAAACoAAAAAACCA",
+"yAcAAAAAAADkZAAAAAAgAB8AAAAAAAAAKgAAAAAAIIDIBwAAAAAAAARlAAAAACAAHAAAAAAAAAAqAAAAAAAggMgHAAAAAAAAIWUA",
+"AAAAIAAFAAAAAAAAACoAAAAAACCAyAcAAAAAAAAnZQAAAAAAAAgAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHQAAAAAAEIAeAAAAAAAQgB8AAAAAABCAIAAAAAAAEIAhAAAAAAAQgCIAAAAAABCA",
+"IwAAAAAAEIAkAAAAAAAQgCUAAAAAABCAJgAAAAAAEIAnAAAAAAAQgCgAAAAAABCAKQAAAAAAEIBHZQAAAAAQAGBlAAAAABAAamUA",
+"AAAAEABwZQAAAAAQAH9lAAAAABAAhWUAAAAAEACXZQAAAAAQAL5lAAAAABAA4WUAAAAAEAATZgAAAAAQAD5mAAAAABAARGYAAAAA",
+"EABaZgAAAAAQAHxmAAAAABAAnGYAAAAAEACnZgAAAAAQALJmAAAAABAAvWYAAAAAEADJZgAAAAAQAPRmAAAAABAADGcAAAAAEAAu",
+"ZwAAAAAQADNnAAAAABAATGcAAAAAEABfZwAAAAAQAHtnAAAAABAAimcAAAAAEACwZwAAAAAQAMBnAAAAABAAy2cAAAAAEADVZwAA",
+"AAAQANxnAAAAABAA42cAAAAAEADnZwAAAAAQAOxnAAAAABAA8WcAAAAAEAD9ZwAAAAAQAAVoAAAAABAAFmgAAAAAEAAmaAAAAAAQ",
+"ADFoAAAAABAAQGgAAAAAEABPaAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAAaAAAABgB",
+"AAAsAAAAAQAAAAAAAAAAAAAABAAAAAAAAAAYAAAAMAAAAAAAAAAAAAAAGAAAAABAAgAAgAAAAAAAAAAAAAABAAAAGAAAAABAAgAA",
+"wAAAAAAAAAAAAAABAAAABAAAAAMkAAAEQAAAA2YAAASYAAADqAAABNgAAAPkAAADBAEAAzABAANiAQADhAEAAbABAAPcAQABEAIA",
+"AjYCAANeAgADeAIAA5oCAAHOAgAEGAMAAygDAANcAwADfgMAA7IDAATWAwAD9gMAAxYEAAI6BAABcAQAApoEAAHGBAAB9AQAAioF",
+"AAFkBQACkgUAAbwFAAIABgABNgYAAWwGAAGkBgAC2gYAAgIHAANGBwBfX19zdGFja19jaGtfZmFpbABfb2JqY19tc2dTZW5kAF9f",
+"X3N0YWNrX2Noa19ndWFyZABfb2JqY19hdXRvcmVsZWFzZVBvb2xQb3AAX21lbWNocgBfbWV0aG9kX2dldFR5cGVFbmNvZGluZwBf",
+"ZnJlZQBfbWV0aG9kX2dldE5hbWUAX2NsYXNzX2NvcHlNZXRob2RMaXN0AF9jbGFzc19nZXRJbnN0YW5jZU1ldGhvZABfb2JqZWN0",
+"X2dldENsYXNzAF9jbGFzc19nZXRDbGFzc01ldGhvZABfTlNTZWxlY3RvckZyb21TdHJpbmcAX29iamNfZW51bWVyYXRpb25NdXRh",
+"dGlvbgBfTlNDbGFzc0Zyb21TdHJpbmcAX19fTlNBcnJheTBfX3N0cnVjdABfb2JqY19yZXRhaW4AX29iamNfYWxsb2NfaW5pdABf",
+"b2JqY19hdXRvcmVsZWFzZVBvb2xQdXNoAF9OU1NlYXJjaFBhdGhGb3JEaXJlY3Rvcmllc0luRG9tYWlucwBfZGxhZGRyAF9tZXRo",
+"b2Rfc2V0SW1wbGVtZW50YXRpb24AX2NsYXNzX2FkZE1ldGhvZABfbWV0aG9kX2dldEltcGxlbWVudGF0aW9uAF9vYmpjX2F1dG9y",
+"ZWxlYXNlAF9fVW53aW5kX1Jlc3VtZQBfb2JqY19lbmRfY2F0Y2gAX29iamNfYmVnaW5fY2F0Y2gAX09CSkNfRUhUWVBFXyRfTlNF",
+"eGNlcHRpb24AX09CSkNfQ0xBU1NfJF9OU0xvY2sAX09CSkNfQ0xBU1NfJF9OU0FycmF5AF9PQkpDX0NMQVNTXyRfTlNTdHJpbmcA",
+"X09CSkNfQ0xBU1NfJF9OU1VSTFNlc3Npb24AX09CSkNfQ0xBU1NfJF9OU011dGFibGVBcnJheQBfT0JKQ19DTEFTU18kX05TQnVu",
+"ZGxlAF9PQkpDX0NMQVNTXyRfTlNEYXRhAF9PQkpDX0NMQVNTXyRfTlNKU09OU2VyaWFsaXphdGlvbgBfT0JKQ19DTEFTU18kX05T",
+"RGljdGlvbmFyeQBfT0JKQ19DTEFTU18kX05TRmlsZUhhbmRsZQBfT0JKQ19DTEFTU18kX05TRmlsZU1hbmFnZXIAX09CSkNfQ0xB",
+"U1NfJF9OU1VSTFJlcXVlc3QAX09CSkNfQ0xBU1NfJF9OU1VSTABfX19DRkNvbnN0YW50U3RyaW5nQ2xhc3NSZWZlcmVuY2UAX19f",
+"b2JqY19wZXJzb25hbGl0eV92MAAAAAAAAACAgAHsFcgFgAPwAVyYA2RckAO0A0RE/APYCMAHBAQECAgICAgAAAAAAgAAAA4BAAAA",
+"QAAAAAAAAAoAAAAOCwAAAMAAAAAAAAAoAAAADg0AAMDBAAAAAAAAMwAAAA4BAADsSgAAAAAAAEEAAAAODAAAaMAAAAAAAABcAAAA",
+"DgwAAHDAAAAAAAAAeQAAAA4NAADIwQAAAAAAAIcAAAAOCwAACMAAAAAAAACnAAAADgwAAHjAAAAAAAAAxAAAAA4MAACAwAAAAAAA",
+"AOIAAAAOAQAAtE0AAAAAAADpAAAADg0AANDBAAAAAAAA9wAAAA4NAADYwQAAAAAAAAwBAAAODQAA4MEAAAAAAAAaAQAADg0AAOjB",
+"AAAAAAAALAEAAA4MAACIwAAAAAAAAEoBAAAOCwAAEMAAAAAAAABrAQAADgwAAJDAAAAAAAAAiQEAAA4LAAAYwAAAAAAAAKoBAAAO",
+"DAAAmMAAAAAAAADIAQAADgEAACRQAAAAAAAA2wEAAA4NAADwwQAAAAAAAO4BAAAOAQAANE8AAAAAAAD5AQAADgwAAKDAAAAAAAAA",
+"FwIAAA4BAACAUAAAAAAAACoCAAAODQAA+MEAAAAAAAA9AgAADgwAAKjAAAAAAAAAWwIAAA4BAAAYUgAAAAAAAG0CAAAODQAAAMIA",
+"AAAAAAB/AgAADgwAALDAAAAAAAAAnQIAAA4BAAB8UgAAAAAAALECAAAODQAACMIAAAAAAADFAgAADgEAANhSAAAAAAAA0wIAAA4N",
+"AAAQwgAAAAAAAOECAAAOAQAAaFQAAAAAAAD1AgAADg0AABjCAAAAAAAACQMAAA4BAAAcVgAAAAAAABsDAAAODQAAIMIAAAAAAAAt",
+"AwAADgEAAGBWAAAAAAAAQwMAAA4NAAAowgAAAAAAAFkDAAAODAAA+MAAAAAAAAB3AwAADgsAAEDAAAAAAAAAmAMAAA4BAADsYAAA",
+"AAAAAKIDAAAOAQAA5GAAAAAAAACsAwAADgEAANxgAAAAAAAAtgMAAA4BAADAYAAAAAAAAMADAAAOAQAAvGAAAAAAAADKAwAADgEA",
+"ALhgAAAAAAAA1AMAAA4BAADUYAAAAAAAAN4DAAAOAQAAzGAAAAAAAADoAwAADgEAAMRgAAAAAAAA8gMAAA4LAAAgwAAAAAAAABME",
+"AAAODAAAuMAAAAAAAAAxBAAADgwAANDAAAAAAAAATwQAAA4MAADYwAAAAAAAAG0EAAAODAAAwMAAAAAAAACLBAAADgwAAMjAAAAA",
+"AAAAqQQAAA4LAAAowAAAAAAAAMoEAAAODAAA4MAAAAAAAADoBAAADgwAAOjAAAAAAAAABgUAAA4MAADwwAAAAAAAACQFAAAODAAA",
+"AMEAAAAAAABCBQAADgwAAAjBAAAAAAAAYAUAAA4LAAAwwAAAAAAAAIEFAAAOCwAAOMAAAAAAAACiBQAADgwAABDBAAAAAAAAwAUA",
+"AA4NAAAwwgAAAAAAAMwFAAAODAAAGMEAAAAAAADqBQAADgwAACDBAAAAAAAACAYAAA4LAABIwAAAAAAAACkGAAAODAAAKMEAAAAA",
+"AABHBgAADgsAAFDAAAAAAAAAaAYAAA4MAAAwwQAAAAAAAIYGAAAODAAAOMEAAAAAAACkBgAADgwAAEDBAAAAAAAAwgYAAA4MAABI",
+"wQAAAAAAAOEGAAAODAAAUMEAAAAAAAAABwAADgwAAFjBAAAAAAAAHwcAAA4MAABgwQAAAAAAAD4HAAAOAQAApFYAAAAAAABVBwAA",
+"DgsAAGDAAAAAAAAAdwcAAA4MAABwwQAAAAAAAJYHAAAODAAAeMEAAAAAAAC1BwAADgEAAKBYAAAAAAAAxAcAAA4MAACowQAAAAAA",
+"AOMHAAAODAAAsMEAAAAAAAACCAAADgEAAPhcAAAAAAAAFQgAAA4LAABYwAAAAAAAADcIAAAODAAAaMEAAAAAAABWCAAADgwAAIDB",
+"AAAAAAAAdQgAAA4MAACIwQAAAAAAAJQIAAAODAAAmMEAAAAAAACzCAAADgwAAJDBAAAAAAAA0ggAAA4MAACgwQAAAAAAAPEIAAAO",
+"DAAAuMEAAAAAAAAQCQAADgQAADBiAAAAAAAAIwkAAAEAAAEAAAAAAAAAADYJAAABAAABAAAAAAAAAABbCQAAAQAAAQAAAAAAAAAA",
+"cQkAAAEAAAIAAAAAAAAAAIcJAAABAAABAAAAAAAAAACeCQAAAQAAAgAAAAAAAAAAswkAAAEAAAIAAAAAAAAAAM4JAAABAAABAAAA",
+"AAAAAADpCQAAAQAAAQAAAAAAAAAABQoAAAEAAAEAAAAAAAAAACcKAAABAAABAAAAAAAAAAA8CgAAAQAAAgAAAAAAAAAAWQoAAAEA",
+"AAEAAAAAAAAAAHAKAAABAAACAAAAAAAAAACECgAAAQAAAQAAAAAAAAAAnwoAAAEAAAEAAAAAAAAAALoKAAABAAACAAAAAAAAAADV",
+"CgAAAQAABAAAAAAAAAAA5QoAAAEAAAIAAAAAAAAAAAcLAAABAAACAAAAAAAAAAAbCwAAAQAAAwAAAAAAAAAAMgsAAAEAAAQAAAAA",
+"AAAAAEQLAAABAAAEAAAAAAAAAABXCwAAAQAAAwAAAAAAAAAAaAsAAAEAAAMAAAAAAAAAAH4LAAABAAADAAAAAAAAAACUCwAAAQAA",
+"AwAAAAAAAAAArQsAAAEAAAQAAAAAAAAAALULAAABAAAEAAAAAAAAAAC7CwAAAQAABAAAAAAAAAAAwwsAAAEAAAMAAAAAAAAAAN0L",
+"AAABAAADAAAAAAAAAADtCwAAAQAAAwAAAAAAAAAABQwAAAEAAAMAAAAAAAAAAB8MAAABAAADAAAAAAAAAAAwDAAAAQAAAwAAAAAA",
+"AAAAQgwAAAEAAAMAAAAAAAAAAFsMAAABAAADAAAAAAAAAAB1DAAAAQAAAwAAAAAAAAAAhwwAAAEAAAMAAAAAAAAAAJcMAAABAAAD",
+"AAAAAAAAAACxDAAAAQAAAwAAAAAAAAAAvwwAAAEAAAMAAAAAAAAAAMwMAAABAAADAAAAAAAAAADdDAAAAQAABAAAAAAAAAAAdQAA",
+"AIkAAAB2AAAAhAAAAH0AAACAAAAAfAAAAH8AAAB4AAAAegAAAIsAAAB5AAAAYgAAAIgAAABgAAAAcwAAAIoAAACCAAAAhQAAAGEA",
+"AAB7AAAAgQAAAHcAAAB+AAAAgwAAAHEAAACHAAAAhgAAAHAAAAB0AAAAdQAAAIkAAACEAAAAfQAAAIAAAAB8AAAAfwAAAHgAAAB6",
+"AAAAiwAAAHkAAABiAAAAiAAAAGAAAACKAAAAggAAAIUAAABhAAAAewAAAIEAAAB3AAAAfgAAAIMAAABxAAAAhwAAAIYAAAAgAF9U",
+"TEluaXQAX09CSkNfQ0xBU1NMSVNUX1JFRkVSRU5DRVNfJF8AX1RMTG9nTG9jawBfVExMb2FkQ29uZmlnAF9PQkpDX1NFTEVDVE9S",
+"X1JFRkVSRU5DRVNfAF9PQkpDX1NFTEVDVE9SX1JFRkVSRU5DRVNfLjQAX1RMTG9nRW5hYmxlZABfT0JKQ19DTEFTU0xJU1RfUkVG",
+"RVJFTkNFU18kXy43AF9PQkpDX1NFTEVDVE9SX1JFRkVSRU5DRVNfLjkAX09CSkNfU0VMRUNUT1JfUkVGRVJFTkNFU18uMTEAX1RM",
+"TG9nAF9UTEJsb2NrSG9zdHMAX1RMQmxvY2tIb3N0Q29udGFpbnMAX1RMQmxvY2tQYXRocwBfVExCbG9ja0hvc3RQYXRocwBfT0JK",
+"Q19TRUxFQ1RPUl9SRUZFUkVOQ0VTXy4xOQBfT0JKQ19DTEFTU0xJU1RfUkVGRVJFTkNFU18kXy4yMABfT0JKQ19TRUxFQ1RPUl9S",
+"RUZFUkVOQ0VTXy4yNgBfT0JKQ19DTEFTU0xJU1RfUkVGRVJFTkNFU18kXy4yNwBfT0JKQ19TRUxFQ1RPUl9SRUZFUkVOQ0VTXy4y",
+"OQBfVExIb29rRGF0YVRhc2tSZXEAX1RMT3JpZ0RhdGFUYXNrUmVxAF9UTFN3aXp6bGUAX09CSkNfU0VMRUNUT1JfUkVGRVJFTkNF",
+"U18uMzEAX1RMSG9va0RhdGFUYXNrVVJMAF9UTE9yaWdEYXRhVGFza1VSTABfT0JKQ19TRUxFQ1RPUl9SRUZFUkVOQ0VTXy4zMwBf",
+"VExIb29rVXBsb2FkVGFzawBfVExPcmlnVXBsb2FkVGFzawBfT0JKQ19TRUxFQ1RPUl9SRUZFUkVOQ0VTXy4zNQBfVExIb29rRG93",
+"bmxvYWRUYXNrAF9UTE9yaWdEb3dubG9hZFRhc2sAX1RMSG9va1NldFVSTABfVExPcmlnU2V0VVJMAF9UTEhvb2tTZXRVcmxTdHJp",
+"bmcAX1RMT3JpZ1NldFVybFN0cmluZwBfVExIb29rVGFza1Jlc3VtZQBfVExPcmlnVGFza1Jlc3VtZQBfVExIb29rVGFza1J1bkZp",
+"bHRlcnMAX1RMT3JpZ1Rhc2tSdW5GaWx0ZXJzAF9PQkpDX1NFTEVDVE9SX1JFRkVSRU5DRVNfLjcxAF9PQkpDX0NMQVNTTElTVF9S",
+"RUZFUkVOQ0VTXyRfLjc4AF9UTE5vb3BCMgBfVExOb29wQjEAX1RMTm9vcEIwAF9UTE5vb3BWMgBfVExOb29wVjEAX1RMTm9vcFYw",
+"AF9UTE5vb3BJMgBfVExOb29wSTEAX1RMTm9vcEkwAF9PQkpDX0NMQVNTTElTVF9SRUZFUkVOQ0VTXyRfLjQ4AF9PQkpDX1NFTEVD",
+"VE9SX1JFRkVSRU5DRVNfLjUwAF9PQkpDX1NFTEVDVE9SX1JFRkVSRU5DRVNfLjU4AF9PQkpDX1NFTEVDVE9SX1JFRkVSRU5DRVNf",
+"LjYwAF9PQkpDX1NFTEVDVE9SX1JFRkVSRU5DRVNfLjUyAF9PQkpDX1NFTEVDVE9SX1JFRkVSRU5DRVNfLjU0AF9PQkpDX0NMQVNT",
+"TElTVF9SRUZFUkVOQ0VTXyRfLjYxAF9PQkpDX1NFTEVDVE9SX1JFRkVSRU5DRVNfLjYzAF9PQkpDX1NFTEVDVE9SX1JFRkVSRU5D",
+"RVNfLjY1AF9PQkpDX1NFTEVDVE9SX1JFRkVSRU5DRVNfLjY5AF9PQkpDX1NFTEVDVE9SX1JFRkVSRU5DRVNfLjc0AF9PQkpDX1NF",
+"TEVDVE9SX1JFRkVSRU5DRVNfLjc3AF9PQkpDX0NMQVNTTElTVF9SRUZFUkVOQ0VTXyRfLjcyAF9PQkpDX0NMQVNTTElTVF9SRUZF",
+"UkVOQ0VTXyRfLjc1AF9PQkpDX1NFTEVDVE9SX1JFRkVSRU5DRVNfLjgwAF9UTExvZ0J5dGVzAF9PQkpDX1NFTEVDVE9SX1JFRkVS",
+"RU5DRVNfLjg2AF9PQkpDX1NFTEVDVE9SX1JFRkVSRU5DRVNfLjg4AF9PQkpDX0NMQVNTTElTVF9SRUZFUkVOQ0VTXyRfLjg5AF9P",
+"QkpDX1NFTEVDVE9SX1JFRkVSRU5DRVNfLjkxAF9PQkpDX0NMQVNTTElTVF9SRUZFUkVOQ0VTXyRfLjkyAF9PQkpDX1NFTEVDVE9S",
+"X1JFRkVSRU5DRVNfLjk0AF9PQkpDX1NFTEVDVE9SX1JFRkVSRU5DRVNfLjk2AF9PQkpDX1NFTEVDVE9SX1JFRkVSRU5DRVNfLjk4",
+"AF9PQkpDX1NFTEVDVE9SX1JFRkVSRU5DRVNfLjEwMABfT0JKQ19TRUxFQ1RPUl9SRUZFUkVOQ0VTXy4xMDIAX09CSkNfU0VMRUNU",
+"T1JfUkVGRVJFTkNFU18uMTA0AF9PQkpDX1NFTEVDVE9SX1JFRkVSRU5DRVNfLjEwNgBfVExNYXliZVJld3JpdGVSZXF1ZXN0AF9P",
+"QkpDX0NMQVNTTElTVF9SRUZFUkVOQ0VTXyRfLjE0NgBfT0JKQ19TRUxFQ1RPUl9SRUZFUkVOQ0VTXy4xMTEAX09CSkNfU0VMRUNU",
+"T1JfUkVGRVJFTkNFU18uMTEzAF9UTFNob3VsZEJsb2NrAF9PQkpDX1NFTEVDVE9SX1JFRkVSRU5DRVNfLjE1MABfT0JKQ19TRUxF",
+"Q1RPUl9SRUZFUkVOQ0VTXy4xNTIAX1RMVGFza1Nob3VsZFN0YXJ0AF9PQkpDX0NMQVNTTElTVF9SRUZFUkVOQ0VTXyRfLjEwNwBf",
+"T0JKQ19TRUxFQ1RPUl9SRUZFUkVOQ0VTXy4xMDkAX09CSkNfU0VMRUNUT1JfUkVGRVJFTkNFU18uMTE5AF9PQkpDX1NFTEVDVE9S",
+"X1JFRkVSRU5DRVNfLjEyMQBfT0JKQ19TRUxFQ1RPUl9SRUZFUkVOQ0VTXy4xMjUAX09CSkNfU0VMRUNUT1JfUkVGRVJFTkNFU18u",
+"MTIzAF9PQkpDX1NFTEVDVE9SX1JFRkVSRU5DRVNfLjE0MQBfT0JKQ19TRUxFQ1RPUl9SRUZFUkVOQ0VTXy4xNjIAR0NDX2V4Y2Vw",
+"dF90YWJsZTE0AF9OU0NsYXNzRnJvbVN0cmluZwBfTlNTZWFyY2hQYXRoRm9yRGlyZWN0b3JpZXNJbkRvbWFpbnMAX05TU2VsZWN0",
+"b3JGcm9tU3RyaW5nAF9PQkpDX0NMQVNTXyRfTlNBcnJheQBfT0JKQ19DTEFTU18kX05TQnVuZGxlAF9PQkpDX0NMQVNTXyRfTlNE",
+"YXRhAF9PQkpDX0NMQVNTXyRfTlNEaWN0aW9uYXJ5AF9PQkpDX0NMQVNTXyRfTlNGaWxlSGFuZGxlAF9PQkpDX0NMQVNTXyRfTlNG",
+"aWxlTWFuYWdlcgBfT0JKQ19DTEFTU18kX05TSlNPTlNlcmlhbGl6YXRpb24AX09CSkNfQ0xBU1NfJF9OU0xvY2sAX09CSkNfQ0xB",
+"U1NfJF9OU011dGFibGVBcnJheQBfT0JKQ19DTEFTU18kX05TU3RyaW5nAF9PQkpDX0NMQVNTXyRfTlNVUkwAX09CSkNfQ0xBU1Nf",
+"JF9OU1VSTFJlcXVlc3QAX09CSkNfQ0xBU1NfJF9OU1VSTFNlc3Npb24AX09CSkNfRUhUWVBFXyRfTlNFeGNlcHRpb24AX19Vbndp",
+"bmRfUmVzdW1lAF9fX0NGQ29uc3RhbnRTdHJpbmdDbGFzc1JlZmVyZW5jZQBfX19OU0FycmF5MF9fc3RydWN0AF9fX29iamNfcGVy",
+"c29uYWxpdHlfdjAAX19fc3RhY2tfY2hrX2ZhaWwAX19fc3RhY2tfY2hrX2d1YXJkAF9jbGFzc19hZGRNZXRob2QAX2NsYXNzX2Nv",
+"cHlNZXRob2RMaXN0AF9jbGFzc19nZXRDbGFzc01ldGhvZABfY2xhc3NfZ2V0SW5zdGFuY2VNZXRob2QAX2RsYWRkcgBfZnJlZQBf",
+"bWVtY2hyAF9tZXRob2RfZ2V0SW1wbGVtZW50YXRpb24AX21ldGhvZF9nZXROYW1lAF9tZXRob2RfZ2V0VHlwZUVuY29kaW5nAF9t",
+"ZXRob2Rfc2V0SW1wbGVtZW50YXRpb24AX29iamNfYWxsb2NfaW5pdABfb2JqY19hdXRvcmVsZWFzZQBfb2JqY19hdXRvcmVsZWFz",
+"ZVBvb2xQb3AAX29iamNfYXV0b3JlbGVhc2VQb29sUHVzaABfb2JqY19iZWdpbl9jYXRjaABfb2JqY19lbmRfY2F0Y2gAX29iamNf",
+"ZW51bWVyYXRpb25NdXRhdGlvbgBfb2JqY19tc2dTZW5kAF9vYmpjX3JldGFpbgBfb2JqZWN0X2dldENsYXNzAGR5bGRfc3R1Yl9i",
+"aW5kZXIAAAA="
+].join("");
+let tweakDylibCache = null;
+function decodeTweakDylib() {
+  if (tweakDylibCache) return tweakDylibCache;
+  const bin = atob(TWEAK_DYLIB_B64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  tweakDylibCache = bytes;
+  return bytes;
+}
+const DANGER_LABEL = { low: "低", medium: "中", high: "高" };
+const DANGER_CLASS = { low: "safe", medium: "mid", high: "high" };
+function renderTweakCatalog() {
+  const wrap = $("#tweakCategories");
+  wrap.innerHTML = "";
+  for (const cat of TWEAK_CATALOG.categories) {
+    const items = TWEAK_CATALOG.items.filter((i) => i.cat === cat.id);
+    const det = document.createElement("details");
+    det.className = "cat";
+    const sum = document.createElement("summary");
+    sum.innerHTML = esc(cat.name.replace("（未確認候補）", "")) + '<span class="cat-total" data-tweak-cat-total="' + cat.id + '"></span><span class="chev">▾</span>';
+    det.appendChild(sum);
+    const body = document.createElement("div");
+    body.className = "body";
+    for (const item of items) {
+      const lab = document.createElement("label");
+      lab.className = "item";
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.dataset.tweak = item.id;
+      cb.checked = state.tweakSelected.has(item.id);
+      cb.addEventListener("change", () => {
+        if (cb.checked) state.tweakSelected.add(item.id); else state.tweakSelected.delete(item.id);
+        markCustom();
+        updateTweakPreview();
+        updateSizes();
+      });
+      const main = document.createElement("span");
+      main.className = "main";
+      main.innerHTML = '<span class="name">' + esc(item.name) + "</span>" +
+        '<span class="badge ' + (DANGER_CLASS[item.danger] || "mid") + '">' + (DANGER_LABEL[item.danger] || item.danger) + "</span>" +
+        (item.unverified ? '<span class="badge unverified">未確認</span>' : "") +
+        '<span class="desc">' + esc(item.desc || "") + "</span>";
+      lab.appendChild(cb); lab.appendChild(main);
+      body.appendChild(lab);
+    }
+    det.appendChild(body);
+    wrap.appendChild(det);
+  }
+  const nb = TWEAK_CATALOG.neverBlock || { hosts: [], paths: [] };
+  const ul = $("#neverBlockList");
+  ul.innerHTML = "";
+  for (const h of nb.hosts || []) {
+    const li = document.createElement("li");
+    li.innerHTML = "<span><code>" + esc(h) + '</code></span><span class="sz">ホスト</span>';
+    ul.appendChild(li);
+  }
+  for (const p of nb.paths || []) {
+    const li = document.createElement("li");
+    li.innerHTML = "<span><code>" + esc(p) + '</code></span><span class="sz">パス</span>';
+    ul.appendChild(li);
+  }
+}
+function syncTweakCheckboxes() {
+  document.querySelectorAll("input[data-tweak]").forEach((cb) => {
+    cb.checked = state.tweakSelected.has(cb.dataset.tweak);
+  });
+}
+function buildTweakConfig() {
+  const cfg = { version: 1, log: true, blockHosts: [], blockHostContains: [],
+    blockPaths: [], blockHostPaths: [], noop: [] };
+  const seen = { blockHosts: new Set(), blockHostContains: new Set(), blockPaths: new Set(),
+    blockHostPaths: new Set(), noop: new Set() };
+  for (const item of TWEAK_CATALOG.items) {
+    if (!state.tweakSelected.has(item.id)) continue;
+    for (const field of ["blockHosts", "blockHostContains", "blockPaths"]) {
+      for (const v of item[field] || []) {
+        if (!seen[field].has(v)) { seen[field].add(v); cfg[field].push(v); }
+      }
+    }
+    for (const v of item.blockHostPaths || []) {
+      const key = JSON.stringify(v);
+      if (!seen.blockHostPaths.has(key)) { seen.blockHostPaths.add(key); cfg.blockHostPaths.push(v); }
+    }
+    for (const v of item.noop || []) {
+      const key = JSON.stringify(v);
+      if (!seen.noop.has(key)) { seen.noop.add(key); cfg.noop.push(v); }
+    }
+  }
+  return cfg;
+}
+function tweakConfigBytes() {
+  return new TextEncoder().encode(JSON.stringify(buildTweakConfig(), null, 2) + "\n");
+}
+function updateTweakPreview() {
+  if (tweakExport && tweakExportSig !== Array.from(state.tweakSelected).sort().join(",")) clearTweakResult();
+  const cfg = buildTweakConfig();
+  const n = state.tweakSelected.size;
+  $("#tweakSummary").textContent = "選択 " + n + "件";
+  $("#tweakJson").textContent = JSON.stringify(cfg, null, 2);
+  $("#debDownloadBtn").disabled = n === 0;
+  for (const cat of TWEAK_CATALOG.categories) {
+    const el = document.querySelector('[data-tweak-cat-total="' + cat.id + '"]');
+    if (!el) continue;
+    const items = TWEAK_CATALOG.items.filter((i) => i.cat === cat.id);
+    const sel = items.filter((i) => state.tweakSelected.has(i.id)).length;
+    el.textContent = sel + "/" + items.length;
+  }
+}
+let tweakExport = null, tweakExportUrl = null, tweakExportSig = "";
+function clearTweakResult() {
+  // revokeはしない（新しい書き出し時に旧URLを破棄する）
+  tweakExport = null; tweakExportSig = "";
+  const el = $("#tweakResult");
+  if (el) el.hidden = true;
+}
+function showTweakResult(bytes, filename, type) {
+  clearTweakResult();
+  const blob = new Blob([bytes], { type: type || "application/octet-stream" });
+  tweakExport = { blob, name: filename };
+  tweakExportSig = Array.from(state.tweakSelected).sort().join(",");
+  const oldUrl = tweakExportUrl;
+  tweakExportUrl = URL.createObjectURL(blob);
+  if (oldUrl) URL.revokeObjectURL(oldUrl);
+  $("#tweakResultText").textContent = filename + "（" + fmtMB(blob.size) + "）";
+  const dl = $("#tweakDownloadLink");
+  dl.href = tweakExportUrl; dl.setAttribute("download", filename);
+  $("#tweakShareBtn").disabled = false;
+  $("#tweakResultNote").textContent = "";
+  $("#tweakResult").hidden = false;
+  $("#tweakResult").scrollIntoView({ block: "nearest" });
+}
+let tweakSharing = false;
+async function shareTweakExport() {
+  if (!tweakExport || tweakSharing) return;
+  tweakSharing = true;
+  const btn = $("#tweakShareBtn");
+  try {
+    const file = (typeof File !== "undefined" && tweakExport.blob instanceof File && tweakExport.blob.name === tweakExport.name)
+      ? tweakExport.blob
+      : new File([tweakExport.blob], tweakExport.name, { type: tweakExport.blob.type || "application/octet-stream" });
+    if (navigator.share) {
+      // canShareの事前確認はしない。ユーザー操作の直後に呼ぶ
+      const pr = navigator.share({ files: [file] });
+      btn.disabled = true;
+      try { await pr; return; }
+      catch (e) {
+        if (e && e.name === "AbortError") return;
+        $("#tweakResultNote").textContent = "共有失敗。「ダウンロード」を使用。";
+      }
+    }
+    $("#tweakDownloadLink").click();
+  } finally {
+    tweakSharing = false;
+    btn.disabled = false;
+  }
+}
+/* ---- deb building (ar + tar.gz, rootless) ---- */
+async function gzipBytes(bytes) {
+  if (typeof CompressionStream === "undefined") throw new Error("このブラウザはgzip圧縮に対応していません");
+  return streamTransform(bytes, new CompressionStream("gzip"));
+}
+function tarEntry(name, data, mode, isDir) {
+  const header = new Uint8Array(512);
+  const enc = new TextEncoder();
+  const put = (off, str) => header.set(enc.encode(str), off);
+  const octal = (off, len, value) => put(off, value.toString(8).padStart(len - 1, "0") + "\0");
+  put(0, name);
+  octal(100, 8, mode);
+  octal(108, 8, 0);
+  octal(116, 8, 0);
+  octal(124, 12, isDir ? 0 : data.length);
+  octal(136, 12, Math.floor(Date.now() / 1000));
+  for (let i = 148; i < 156; i++) header[i] = 0x20;
+  header[156] = (isDir ? "5" : "0").charCodeAt(0);
+  put(257, "ustar\0");
+  put(263, "00");
+  put(265, "root");
+  put(297, "root");
+  let sum = 0;
+  for (let i = 0; i < 512; i++) sum += header[i];
+  put(148, sum.toString(8).padStart(6, "0") + "\0 ");
+  if (isDir) return [header];
+  const padded = new Uint8Array(Math.ceil(data.length / 512) * 512);
+  padded.set(data);
+  return [header, padded];
+}
+function buildTar(entries) {
+  const parts = [];
+  for (const e of entries) parts.push(...tarEntry(e.name, e.data, e.mode, e.isDir));
+  parts.push(new Uint8Array(1024));
+  const total = parts.reduce((a, p) => a + p.length, 0);
+  const out = new Uint8Array(total);
+  let off = 0;
+  for (const p of parts) { out.set(p, off); off += p.length; }
+  return out;
+}
+function arMember(name, data) {
+  const enc = new TextEncoder();
+  const field = (s, len) => String(s).padEnd(len, " ").slice(0, len);
+  const header = enc.encode(
+    field(name + "/", 16) + field(Math.floor(Date.now() / 1000), 12) +
+    field(0, 6) + field(0, 6) + field("100644", 8) + field(data.length, 10) + "`\n");
+  const parts = [header, data];
+  if (data.length % 2) parts.push(enc.encode("\n"));
+  const total = parts.reduce((a, p) => a + p.length, 0);
+  const out = new Uint8Array(total);
+  let off = 0;
+  for (const p of parts) { out.set(p, off); off += p.length; }
+  return out;
+}
+const TWEAK_DEB_VERSION = "1.0.0";
+async function buildDebBytes() {
+  const enc = new TextEncoder();
+  const control = [
+    "Package: com.sara.tiktoklitetweak",
+    "Name: TikTokLiteTweak",
+    "Version: " + TWEAK_DEB_VERSION,
+    "Architecture: iphoneos-arm64",
+    "Description: TikTokの不要な通信・機能を止める軽量化tweak（選択項目は設定JSONで切替）",
+    "Maintainer: sara",
+    "Author: sara",
+    "Section: Tweaks",
+    "Depends: ellekit | mobilesubstrate",
+    "",
+  ].join("\n");
+  const filterPlist = '<?xml version="1.0" encoding="UTF-8"?>\n' +
+    '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n' +
+    '<plist version="1.0">\n<dict>\n\t<key>Filter</key>\n\t<dict>\n\t\t<key>Bundles</key>\n' +
+    '\t\t<array>\n\t\t\t<string>com.ss.iphone.ugc.Ame</string>\n\t\t</array>\n\t</dict>\n</dict>\n</plist>\n';
+  const dir = "./var/jb/Library/MobileSubstrate/DynamicLibraries/";
+  const dataEntries = [
+    { name: "./var/", isDir: true, mode: 0o755 },
+    { name: "./var/jb/", isDir: true, mode: 0o755 },
+    { name: "./var/jb/Library/", isDir: true, mode: 0o755 },
+    { name: "./var/jb/Library/MobileSubstrate/", isDir: true, mode: 0o755 },
+    { name: dir, isDir: true, mode: 0o755 },
+    { name: dir + "TikTokLiteTweak.dylib", data: decodeTweakDylib(), mode: 0o755 },
+    { name: dir + "TikTokLiteTweak.plist", data: enc.encode(filterPlist), mode: 0o644 },
+    { name: dir + "TikTokLiteTweak.json", data: tweakConfigBytes(), mode: 0o644 },
+  ];
+  const controlTarGz = await gzipBytes(buildTar([
+    { name: "./control", data: enc.encode(control), mode: 0o644 },
+  ]));
+  const dataTarGz = await gzipBytes(buildTar(dataEntries));
+  const parts = [enc.encode("!<arch>\n"),
+    arMember("debian-binary", enc.encode("2.0\n")),
+    arMember("control.tar.gz", controlTarGz),
+    arMember("data.tar.gz", dataTarGz)];
+  const total = parts.reduce((a, p) => a + p.length, 0);
+  const out = new Uint8Array(total);
+  let off = 0;
+  for (const p of parts) { out.set(p, off); off += p.length; }
+  return out;
+}
+async function downloadDeb() {
+  if (!state.tweakSelected.size) return;
+  const btn = $("#debDownloadBtn");
+  btn.disabled = true;
+  try {
+    const bytes = await buildDebBytes();
+    showTweakResult(bytes, "com.sara.tiktoklitetweak_" + TWEAK_DEB_VERSION + "_iphoneos-arm64.deb",
+      "application/vnd.debian.binary-package");
+  } catch (e) {
+    $("#tweakSummary").textContent = "deb作成エラー: " + (e && e.message ? e.message : e);
+  } finally {
+    btn.disabled = state.tweakSelected.size === 0;
+  }
+}
+
+/* ============ ZIP writing (raw copy for unchanged entries) ============ */
+const textEnc = new TextEncoder();
+function dosDateTime(d) {
+  const year = Math.max(d.getFullYear(), 1980);
+  return {
+    time: (d.getHours() << 11) | (d.getMinutes() << 5) | Math.floor(d.getSeconds() / 2),
+    date: ((year - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate(),
+  };
+}
+function zip64Extra(fields) {
+  // fields: array of [value] in spec order, only for those set to 0xFFFFFFFF
+  const buf = new Uint8Array(4 + fields.length * 8);
+  const dv = new DataView(buf.buffer);
+  dv.setUint16(0, 0x0001, true);
+  dv.setUint16(2, fields.length * 8, true);
+  fields.forEach((v, i) => dv.setBigUint64(4 + i * 8, BigInt(v), true));
+  return buf;
+}
+function localHeader(o) {
+  const nameBytes = textEnc.encode(o.name);
+  const need64 = o.compSize >= 0xFFFFFFFF || o.uncompSize >= 0xFFFFFFFF;
+  const extraFields = [];
+  if (o.uncompSize >= 0xFFFFFFFF) extraFields.push(o.uncompSize);
+  if (o.compSize >= 0xFFFFFFFF) extraFields.push(o.compSize);
+  const extra = need64 ? zip64Extra(extraFields) : new Uint8Array(0);
+  const buf = new Uint8Array(30 + nameBytes.length + extra.length);
+  const dv = new DataView(buf.buffer);
+  dv.setUint32(0, 0x04034b50, true);
+  dv.setUint16(4, need64 ? 45 : o.versionNeeded, true);
+  dv.setUint16(6, o.flags, true);
+  dv.setUint16(8, o.method, true);
+  dv.setUint16(10, o.modTime, true);
+  dv.setUint16(12, o.modDate, true);
+  dv.setUint32(14, o.crc, true);
+  dv.setUint32(18, o.compSize >= 0xFFFFFFFF ? 0xFFFFFFFF : o.compSize, true);
+  dv.setUint32(22, o.uncompSize >= 0xFFFFFFFF ? 0xFFFFFFFF : o.uncompSize, true);
+  dv.setUint16(26, nameBytes.length, true);
+  dv.setUint16(28, extra.length, true);
+  buf.set(nameBytes, 30);
+  buf.set(extra, 30 + nameBytes.length);
+  return buf;
+}
+function centralHeader(o) {
+  const nameBytes = textEnc.encode(o.name);
+  const fields = [];
+  if (o.uncompSize >= 0xFFFFFFFF) fields.push(o.uncompSize);
+  if (o.compSize >= 0xFFFFFFFF) fields.push(o.compSize);
+  if (o.offset >= 0xFFFFFFFF) fields.push(o.offset);
+  const extra = fields.length ? zip64Extra(fields) : new Uint8Array(0);
+  const buf = new Uint8Array(46 + nameBytes.length + extra.length);
+  const dv = new DataView(buf.buffer);
+  dv.setUint32(0, 0x02014b50, true);
+  dv.setUint16(4, o.versionMadeBy, true);
+  dv.setUint16(6, fields.length ? 45 : o.versionNeeded, true);
+  dv.setUint16(8, o.flags, true);
+  dv.setUint16(10, o.method, true);
+  dv.setUint16(12, o.modTime, true);
+  dv.setUint16(14, o.modDate, true);
+  dv.setUint32(16, o.crc, true);
+  dv.setUint32(20, o.compSize >= 0xFFFFFFFF ? 0xFFFFFFFF : o.compSize, true);
+  dv.setUint32(24, o.uncompSize >= 0xFFFFFFFF ? 0xFFFFFFFF : o.uncompSize, true);
+  dv.setUint16(28, nameBytes.length, true);
+  dv.setUint16(30, extra.length, true);
+  dv.setUint16(32, 0, true); // comment
+  dv.setUint16(34, 0, true); // disk
+  dv.setUint16(36, 0, true); // internal attrs
+  dv.setUint32(38, o.extAttrs, true);
+  dv.setUint32(42, o.offset >= 0xFFFFFFFF ? 0xFFFFFFFF : o.offset, true);
+  buf.set(nameBytes, 46);
+  buf.set(extra, 46 + nameBytes.length);
+  return buf;
+}
+function endRecords(count, cdSize, cdOffset) {
+  const need64 = count >= 0xFFFF || cdSize >= 0xFFFFFFFF || cdOffset >= 0xFFFFFFFF;
+  const parts = [];
+  if (need64) {
+    const z = new Uint8Array(56);
+    const zv = new DataView(z.buffer);
+    zv.setUint32(0, 0x06064b50, true);
+    zv.setBigUint64(4, 44n, true);
+    zv.setUint16(12, 45, true);
+    zv.setUint16(14, 45, true);
+    zv.setBigUint64(24, BigInt(count), true);
+    zv.setBigUint64(32, BigInt(count), true);
+    zv.setBigUint64(40, BigInt(cdSize), true);
+    zv.setBigUint64(48, BigInt(cdOffset), true);
+    parts.push(z);
+    const loc = new Uint8Array(20);
+    const lv = new DataView(loc.buffer);
+    lv.setUint32(0, 0x07064b50, true);
+    lv.setBigUint64(8, BigInt(cdOffset + cdSize), true);
+    lv.setUint32(16, 1, true);
+    parts.push(loc);
+  }
+  const e = new Uint8Array(22);
+  const ev = new DataView(e.buffer);
+  ev.setUint32(0, 0x06054b50, true);
+  ev.setUint16(8, Math.min(count, 0xFFFF), true);
+  ev.setUint16(10, Math.min(count, 0xFFFF), true);
+  ev.setUint32(12, cdSize >= 0xFFFFFFFF ? 0xFFFFFFFF : cdSize, true);
+  ev.setUint32(16, cdOffset >= 0xFFFFFFFF ? 0xFFFFFFFF : cdOffset, true);
+  parts.push(e);
+  return parts;
+}
+function clonePlist(v) {
+  if (Array.isArray(v)) return v.map(clonePlist);
+  if (v && typeof v === "object") {
+    if (v.__data) return { __data: v.__data };
+    if (v.__date !== undefined) return { __date: v.__date };
+    const o = {};
+    for (const k of Object.keys(v)) o[k] = clonePlist(v[k]);
+    return o;
+  }
+  return v;
+}
+async function prepareDataEntry(name, bytes, extAttrs) {
+  const now = dosDateTime(new Date());
+  let method = 0, data = bytes;
+  const deflated = await deflateRaw(bytes);
+  if (deflated && deflated.length < bytes.length) { method = 8; data = deflated; }
+  return {
+    name, method, crc: crc32(bytes), compSize: data.length, uncompSize: bytes.length,
+    flags: 0x0800, modTime: now.time, modDate: now.date,
+    versionNeeded: method === 8 ? 20 : 10, versionMadeBy: (3 << 8) | 20,
+    extAttrs: extAttrs != null ? extAttrs : (0o100644 << 16),
+    data,
+  };
+}
+/* ============ export ============ */
+function logLine(msg) {
+  const el = $("#log");
+  el.classList.add("show");
+  el.textContent += msg + "\n";
+  el.scrollTop = el.scrollHeight;
+}
+let exportedBlob = null, exportedName = "", exportedUrl = null;
+function clearExportResult() {
+  // revokeはしない（新しい書き出し時に旧URLを破棄する）
+  exportedBlob = null; exportedName = "";
+  const el = $("#exportResult");
+  if (el) el.hidden = true;
+}
+function showExportResult(blob, name) {
+  clearExportResult();
+  exportedBlob = blob; exportedName = name;
+  const oldUrl = exportedUrl;
+  exportedUrl = URL.createObjectURL(blob);
+  if (oldUrl) URL.revokeObjectURL(oldUrl);
+  $("#exportResultText").textContent = name + "（" + fmtMB(blob.size) + "）";
+  const dl = $("#downloadBtn");
+  dl.href = exportedUrl; dl.setAttribute("download", name);
+  $("#shareBtn").disabled = false;
+  $("#exportResultNote").textContent = "";
+  $("#exportResult").hidden = false;
+  $("#exportResult").scrollIntoView({ block: "nearest" });
+}
+let sharing = false;
+async function shareExported() {
+  if (!exportedBlob || sharing) return;
+  sharing = true;
+  const btn = $("#shareBtn");
+  try {
+    const file = (typeof File !== "undefined" && exportedBlob instanceof File && exportedBlob.name === exportedName)
+      ? exportedBlob
+      : new File([exportedBlob], exportedName, { type: "application/octet-stream" });
+    if (navigator.share) {
+      // canShareの事前確認はしない（.ipaを弾くことがある）。ユーザー操作の直後に呼ぶ
+      const pr = navigator.share({ files: [file] });
+      btn.disabled = true;
+      try { await pr; return; }
+      catch (e) {
+        if (e && e.name === "AbortError") return;
+        $("#exportResultNote").textContent = "共有失敗。「ダウンロード」を使用。";
+      }
+    }
+    $("#downloadBtn").click();
+  } finally {
+    sharing = false;
+    btn.disabled = false;
+  }
+}
+async function doExport() {
+  if (state.exporting || !state.ipaFile) return;
+  let outName = $("#outName").value.trim() || "TikTok-slim.ipa";
+  if (!/\.ipa$/i.test(outName)) outName += ".ipa";
+  clearExportResult();
+  state.exporting = true;
+  $("#exportBtn").disabled = true;
+  $("#exportBtn2").disabled = true;
+  const prog = $("#exportProgress");
+  prog.classList.add("show");
+  prog.value = 0;
+  $("#log").textContent = "";
+  try {
+    logLine("書き出し開始: " + outName);
+    const deleted = computeDeleted();
+    const tweakOn = state.tweakPatch && state.tweakSelected.size > 0;
+    const tweakCfgBytes = tweakOn ? tweakConfigBytes() : null;
+    if (tweakOn) {
+      for (const e of state.entries) {
+        if (e.name === state.appPath + "Frameworks/TikTokLiteTweak.dylib" ||
+            e.name === state.appPath + "Frameworks/TikTokLiteTweak.json") {
+          deleted.add(e.index);
+          logLine("既存の " + e.name.split("/").pop() + " を置き換えます。");
+        }
+      }
+      logLine("tweak注入: " + state.tweakSelected.size + "件");
+    }
+    logLine("削除: " + deleted.size + "件");
+    // --- Info.plist edits ---
+    let modifiedInfo = null;
+    const optName = $("#optName").value.trim();
+    const optBundle = $("#optBundle").value.trim();
+    const optVersion = $("#optVersion").value.trim();
+    const optShare = $("#optFileShare").checked;
+    if (optName || optBundle || optVersion || optShare) {
+      if (!state.infoObj) {
+        logLine("警告: Info.plistが読めないため編集をスキップ。");
+      } else {
+        const obj = clonePlist(state.infoObj);
+        if (optName) { obj.CFBundleDisplayName = optName; obj.CFBundleName = optName; }
+        if (optBundle) obj.CFBundleIdentifier = optBundle;
+        if (optVersion) obj.CFBundleShortVersionString = optVersion;
+        if (optShare) { obj.UIFileSharingEnabled = true; obj.LSSupportsOpeningDocumentsInPlace = true; }
+        modifiedInfo = textEnc.encode(plistToXml(obj));
+        logLine("Info.plistを書き換えます。");
+      }
+    }
+    // --- injection list (+ optional ElleKit fetch) ---
+    const inject = state.inject.map((x) => ({ name: x.name, bytes: x.bytes }));
+    if ($("#ellekitOn").checked) {
+      const url = $("#ellekitUrl").value.trim();
+      if (inject.some((x) => /ellekit/i.test(x.name))) {
+        logLine("ElleKitは既に追加済みのため、URL取得をスキップします。");
+      } else if (!url) {
+        logLine("警告: ElleKitのURLが空のため、取得をスキップします。");
+      } else {
+        try {
+          logLine("ElleKitを取得中…");
+          const resp = await fetch(url);
+          if (!resp.ok) throw new Error("HTTP " + resp.status);
+          const bytes = new Uint8Array(await resp.arrayBuffer());
+          const base = (url.split("/").pop() || "ElleKit.dylib").split("?")[0];
+          inject.push({ name: /\.dylib$/i.test(base) ? base : "ElleKit.dylib", bytes });
+          logLine("ElleKit取得完了: " + fmtMB(bytes.length));
+        } catch (e) {
+          logLine("警告: ElleKitを取得できませんでした（" + e.message + "）。ElleKitなしで続けます。");
+        }
+      }
+    }
+    if (tweakOn) {
+      if (inject.some((x) => x.name.toLowerCase() === "tiktoklitetweak.dylib")) {
+        logLine("警告: TikTokLiteTweak.dylib は追加済み。設定JSONのみ同梱。");
+      } else {
+        inject.push({ name: "TikTokLiteTweak.dylib", bytes: decodeTweakDylib(),
+          loadPath: "@rpath/TikTokLiteTweak.dylib" });
+      }
+    }
+    // dedupe injected names against existing Frameworks entries and each other
+    const usedNames = new Set(state.entries
+      .filter((e) => !deleted.has(e.index))
+      .map((e) => e.name.toLowerCase()));
+    for (const item of inject) {
+      let name = item.name, n = 2;
+      while (usedNames.has((state.appPath + "Frameworks/" + name).toLowerCase())) {
+        name = item.name.replace(/\.dylib$/i, "") + "-" + n + ".dylib";
+        n++;
+      }
+      if (name !== item.name) logLine("名前が重なるため " + item.name + " → " + name + " に変更します。");
+      item.name = name;
+      usedNames.add((state.appPath + "Frameworks/" + name).toLowerCase());
+    }
+    // --- patch main executable ---
+    let modifiedExec = null;
+    if (inject.length) {
+      if (!state.execEntry) {
+        logLine("警告: 実行ファイル不明。dylibは同梱のみ。");
+      } else {
+        const orig = await extractEntry(state.ipaFile, state.execEntry);
+        const paths = inject.map((x) => x.loadPath || ("@executable_path/Frameworks/" + x.name));
+        const res = patchMachO(orig, paths);
+        res.warnings.forEach((w) => logLine("警告: " + w));
+        if (res.added > 0) {
+          modifiedExec = res.buf;
+          logLine("LC_LOAD_WEAK_DYLIB " + res.added + "件追加。");
+        } else if (!res.warnings.length) {
+          logLine("ロード命令は既に存在するため変更なし。");
+        }
+      }
+    }
+    // --- assemble output entry list ---
+    const out = [];
+    for (const e of state.entries) {
+      if (deleted.has(e.index)) continue;
+      if (modifiedInfo && state.infoEntry && e.index === state.infoEntry.index) {
+        out.push(await prepareDataEntry(e.name, modifiedInfo, e.extAttrs));
+      } else if (modifiedExec && state.execEntry && e.index === state.execEntry.index) {
+        out.push(await prepareDataEntry(e.name, modifiedExec, e.extAttrs));
+      } else {
+        out.push({
+          name: e.name, method: e.method, crc: e.crc,
+          compSize: e.compSize, uncompSize: e.uncompSize,
+          flags: e.flags & ~0x0008, modTime: e.modTime, modDate: e.modDate,
+          versionNeeded: Math.max(e.versionNeeded, e.method === 8 ? 20 : 10),
+          versionMadeBy: e.versionMadeBy, extAttrs: e.extAttrs,
+          rawEntry: e,
+        });
+      }
+    }
+    for (const item of inject) {
+      out.push(await prepareDataEntry(state.appPath + "Frameworks/" + item.name, item.bytes, 0o100755 << 16));
+      logLine("同梱: Frameworks/" + item.name + "（" + fmtMB(item.bytes.length) + "）");
+    }
+    if (tweakOn) {
+      out.push(await prepareDataEntry(state.appPath + "Frameworks/TikTokLiteTweak.json", tweakCfgBytes, 0o100644 << 16));
+      logLine("同梱: Frameworks/TikTokLiteTweak.json（" + fmtMB(tweakCfgBytes.length) + "）");
+    }
+    // prefetch compressed-data offsets for raw entries (batched, headers only)
+    const rawOut = out.filter((o) => o.rawEntry);
+    for (let i = 0; i < rawOut.length; i += 64) {
+      const batch = rawOut.slice(i, i + 64);
+      await Promise.all(batch.map(async (o) => {
+        o.dataStart = await entryDataStart(state.ipaFile, o.rawEntry);
+      }));
+    }
+    const totalBytes = out.reduce((a, o) => a + 30 + textEnc.encode(o.name).length + o.compSize, 0);
+    let written = 0, offset = 0;
+    const parts = [];
+    const write = async (chunk) => {
+      const len = chunk.length != null ? chunk.length : chunk.size;
+      parts.push(chunk);
+      written += len;
+      offset += len;
+      if (totalBytes > 0) prog.value = Math.min(99, Math.floor((written / totalBytes) * 100));
+    };
+    for (const o of out) {
+      o.offset = offset;
+      await write(localHeader(o));
+      if (o.rawEntry) {
+        // copy the compressed bytes as-is: no decompression, no full-file buffer
+        await write(state.ipaFile.slice(o.dataStart, o.dataStart + o.compSize));
+      } else {
+        await write(o.data);
+      }
+    }
+    const cdOffset = offset;
+    let cdSize = 0;
+    for (const o of out) {
+      const ch = centralHeader(o);
+      cdSize += ch.length;
+      await write(ch);
+    }
+    for (const rec of endRecords(out.length, cdSize, cdOffset)) await write(rec);
+    prog.value = 100;
+    const blob = new Blob(parts, { type: "application/octet-stream" });
+    showExportResult(blob, outName);
+    logLine("完了: " + fmtMB(offset) + "（元 " + fmtMB(state.ipaFile.size) + "）。未署名。");
+  } catch (e) {
+    logLine("エラー: " + (e && e.message ? e.message : e));
+  } finally {
+    state.exporting = false;
+    $("#exportBtn").disabled = !state.ipaFile;
+    $("#exportBtn2").disabled = !state.ipaFile;
+  }
+}
+
+/* ============ init ============ */
+(function init() {
+  const feed = PRESETS.find((p) => p.id === "feed");
+  state.selected = new Set(feed.rules);
+  state.tweakSelected = new Set(TWEAK_CATALOG.items
+    .filter((i) => (i.presets || []).includes("focus")).map((i) => i.id));
+  renderPresets();
+  renderCategories();
+  renderTweakCatalog();
+  updateTweakPreview();
+  updateSizes();
+  setupDrop($("#ipaDrop"), $("#ipaInput"), async (files) => {
+    try { await loadIpa(files[0]); }
+    catch (e) { showWarn($("#ipaError"), "読み込み失敗: " + e.message); }
+  });
+  setupDrop($("#debDrop"), $("#debInput"), (files) => { addInjectFiles(files); });
+  $("#customPatterns").addEventListener("input", () => { markCustom(); updateSizes(); });
+  $("#tweakPatchOn").addEventListener("change", (ev) => {
+    state.tweakPatch = ev.target.checked;
+    updateTweakPreview();
+    updateSizes();
+  });
+  $("#debDownloadBtn").addEventListener("click", downloadDeb);
+  $("#tweakJsonBtn").addEventListener("click", () =>
+    showTweakResult(tweakConfigBytes(), "TikTokLiteTweak.json", "application/json"));
+  $("#tweakShareBtn").addEventListener("click", shareTweakExport);
+  $("#shareBtn").addEventListener("click", shareExported);
+  $("#exportBtn").addEventListener("click", doExport);
+  $("#exportBtn2").addEventListener("click", doExport);
+})();
+</script>
+</body>
+</html>
