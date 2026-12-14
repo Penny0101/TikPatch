@@ -293,6 +293,7 @@ function patchMachOSlice(buf, base, size, paths, warnings) {
   const sizeofcmds = dv.getUint32(base + 20, little);
   const cmdsEnd = base + headerSize + sizeofcmds;
   const existing = new Set();
+  const existingCmds = []; // {path, pos, cmdsize, nameOff}
   let minData = base + size;
   let p = base + headerSize;
   const dec = new TextDecoder("utf-8");
@@ -304,7 +305,9 @@ function patchMachOSlice(buf, base, size, paths, warnings) {
       if (nameOff < cmdsize) {
         let end = p + nameOff;
         while (end < p + cmdsize && buf[end] !== 0) end++;
-        existing.add(dec.decode(buf.subarray(p + nameOff, end)));
+        const path = dec.decode(buf.subarray(p + nameOff, end));
+        existing.add(path);
+        existingCmds.push({ path, pos: p, cmdsize, nameOff });
       }
     } else if (cmd === LC_SEGMENT_64 && cmdsize >= 72) {
       const fileoff = Number(dv.getBigUint64(p + 40, little));
@@ -334,18 +337,40 @@ function patchMachOSlice(buf, base, size, paths, warnings) {
     p += cmdsize;
   }
   const enc = new TextEncoder();
-  const todo = paths.filter((x) => !existing.has(x));
-  if (!todo.length) return 0;
+  // Normalize "TikTokLiteTweak-2.dylib" -> "tiktoklitetweak.dylib" so a
+  // previously renamed duplicate counts as the same dylib.
+  const normBase = (x) => x.split("/").pop().toLowerCase()
+    .replace(/-\d+(\.dylib)$/, "$1");
+  // Rewrite duplicate load commands (same normalized basename) to point
+  // at the first one's path, so dyld loads a single copy.
+  let changed = 0;
+  const firstByBase = new Map();
+  for (const c of existingCmds) {
+    const b = normBase(c.path);
+    if (!firstByBase.has(b)) { firstByBase.set(b, c); continue; }
+    const target = firstByBase.get(b).path;
+    const room = c.cmdsize - c.nameOff;
+    if (target !== c.path && enc.encode(target).length + 1 <= room) {
+      buf.fill(0, c.pos + c.nameOff, c.pos + c.cmdsize);
+      buf.set(enc.encode(target), c.pos + c.nameOff);
+      existing.add(target);
+      changed++;
+      warnings.push("重複ロード命令を整理しました: " + c.path + " → " + target);
+    }
+  }
+  const existingBases = new Set([...existing].map(normBase));
+  const todo = paths.filter((x) => !existing.has(x) && !existingBases.has(normBase(x)));
+  if (!todo.length) return changed;
   const sizes = todo.map((x) => Math.ceil((24 + enc.encode(x).length + 1) / 8) * 8);
   const need = sizes.reduce((a, b) => a + b, 0);
   const slack = minData - cmdsEnd;
   if (slack < need) {
     warnings.push("実行ファイルのヘッダ空き領域が不足しています（必要 " + need + "B / 空き " + Math.max(slack, 0) + "B）。dylibは同梱のみ行い、ロード命令は追加しません。");
-    return 0;
+    return changed;
   }
   // slack must be zero padding
   for (let i = cmdsEnd; i < cmdsEnd + need; i++) {
-    if (buf[i] !== 0) { warnings.push("ヘッダ直後がゼロ埋めではないため、ロード命令の追加を中止しました。dylibは同梱のみ行います。"); return 0; }
+    if (buf[i] !== 0) { warnings.push("ヘッダ直後がゼロ埋めではないため、ロード命令の追加を中止しました。dylibは同梱のみ行います。"); return changed; }
   }
   let q = cmdsEnd;
   todo.forEach((path, i) => {
@@ -361,7 +386,7 @@ function patchMachOSlice(buf, base, size, paths, warnings) {
   });
   dv.setUint32(base + 16, ncmds + todo.length, little);
   dv.setUint32(base + 20, sizeofcmds + need, little);
-  return todo.length;
+  return todo.length + changed;
 }
 function patchMachO(orig, paths) {
   const buf = new Uint8Array(orig); // copy

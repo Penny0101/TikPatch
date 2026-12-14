@@ -771,8 +771,10 @@ async function doExport() {
     const tweakCfgBytes = tweakOn ? tweakConfigBytes() : null;
     if (tweakOn) {
       for (const e of state.entries) {
-        if (e.name === state.appPath + "Frameworks/TikTokLiteTweak.dylib" ||
-            e.name === state.appPath + "Frameworks/TikTokLiteTweak.json") {
+        // Replace any previously injected copy, including renamed
+        // duplicates (TikTokLiteTweak-2.dylib etc.), with a single one.
+        if (new RegExp("^" + state.appPath.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") +
+              "Frameworks/TikTokLiteTweak(-\\d+)?\\.(dylib|json)$", "i").test(e.name)) {
           deleted.add(e.index);
           logLine("既存の " + e.name.split("/").pop() + " を置き換えます。");
         }
@@ -822,11 +824,23 @@ async function doExport() {
       }
     }
     if (tweakOn) {
-      if (inject.some((x) => x.name.toLowerCase() === "tiktoklitetweak.dylib")) {
-        logLine("警告: TikTokLiteTweak.dylib は追加済み。設定JSONのみ同梱。");
-      } else {
-        inject.push({ name: "TikTokLiteTweak.dylib", bytes: decodeTweakDylib(),
-          loadPath: "@rpath/TikTokLiteTweak.dylib" });
+      // Embedded dylib wins: drop any manually added copy (incl. renamed
+      // duplicates) so it is never injected twice.
+      for (let i = inject.length - 1; i >= 0; i--) {
+        if (/^tiktoklitetweak(-\d+)?\.dylib$/i.test(inject[i].name)) {
+          logLine("手動追加の " + inject[i].name + " は内蔵版に置き換えます。");
+          inject.splice(i, 1);
+        }
+      }
+      inject.push({ name: "TikTokLiteTweak.dylib", bytes: decodeTweakDylib(),
+        loadPath: "@rpath/TikTokLiteTweak.dylib" });
+    }
+    // Dedupe the injection list itself by name.
+    {
+      const seen = new Set();
+      for (let i = inject.length - 1; i >= 0; i--) {
+        const k = inject[i].name.toLowerCase();
+        if (seen.has(k)) inject.splice(i, 1); else seen.add(k);
       }
     }
     // dedupe injected names against existing Frameworks entries and each other
@@ -855,7 +869,7 @@ async function doExport() {
         res.warnings.forEach((w) => logLine("警告: " + w));
         if (res.added > 0) {
           modifiedExec = res.buf;
-          logLine("LC_LOAD_WEAK_DYLIB " + res.added + "件追加。");
+          logLine("ロード命令 " + res.added + "件追加/整理。");
         } else if (!res.warnings.length) {
           logLine("ロード命令は既に存在するため変更なし。");
         }
