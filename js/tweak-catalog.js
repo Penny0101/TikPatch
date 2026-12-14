@@ -11,10 +11,6 @@ const TWEAK_CATALOG = {
       "name": "広告・計測SDK"
     },
     {
-      "id": "config",
-      "name": "設定・実験・リソース更新"
-    },
-    {
       "id": "push",
       "name": "プッシュ・通知"
     },
@@ -25,10 +21,6 @@ const TWEAK_CATALOG = {
     {
       "id": "preload",
       "name": "プリロード停止（未確認候補）"
-    },
-    {
-      "id": "init",
-      "name": "初期化停止（未確認候補）"
     }
   ],
   "items": [
@@ -47,26 +39,6 @@ const TWEAK_CATALOG = {
       "presets": [
         "safe",
         "focus",
-        "max"
-      ]
-    },
-    {
-      "blockHostPaths": [
-        {
-          "host": "log.tiktokv.com",
-          "pathNotContains": "device_register"
-        }
-      ],
-      "blockHosts": [
-        "rtlog.tiktokv.com"
-      ],
-      "cat": "log",
-      "danger": "medium",
-      "desc": "ログ送信先ホストごと止める。端末登録も同ホストのため注意",
-      "evidence": "log.tiktokv.com 6件、rtlog.tiktokv.com 1件。device_registerもlog.tiktokv.com（実機確認）",
-      "id": "log_host",
-      "name": "ログホスト（log.tiktokv.com / rtlog）",
-      "presets": [
         "max"
       ]
     },
@@ -157,70 +129,6 @@ const TWEAK_CATALOG = {
     },
     {
       "blockPaths": [
-        "/service/2/abtest_config"
-      ],
-      "cat": "config",
-      "danger": "medium",
-      "desc": "実験設定の取得を止める。機能フラグが既定値になる可能性",
-      "evidence": "stringsに1件。影響は未確認",
-      "id": "cfg_abtest",
-      "name": "ABテスト設定（/service/2/abtest_config）",
-      "presets": [
-        "max"
-      ],
-      "unverified": true
-    },
-    {
-      "blockPaths": [
-        "/service/settings"
-      ],
-      "cat": "config",
-      "danger": "high",
-      "desc": "設定取得を止める。影響範囲不明",
-      "evidence": "/service/settings/v2・v3 実在。影響は未確認",
-      "id": "cfg_settings",
-      "name": "アプリ設定取得（/service/settings）",
-      "presets": [
-        "max"
-      ],
-      "unverified": true
-    },
-    {
-      "blockHosts": [
-        "libra-sg.tiktokv.com",
-        "configure-platform.byteintl.com"
-      ],
-      "cat": "config",
-      "danger": "medium",
-      "desc": "実験・設定基盤と推定されるホストを止める",
-      "evidence": "libra-sg.tiktokv.com 2件、configure-platform.byteintl.com 1件。用途は推定",
-      "id": "cfg_libra",
-      "name": "Libra/設定基盤ホスト",
-      "presets": [
-        "max"
-      ],
-      "unverified": true
-    },
-    {
-      "blockHostContains": [
-        "gecko-source",
-        "geckocdn"
-      ],
-      "blockHosts": [
-        "gecko-sg.tiktokv.com"
-      ],
-      "cat": "config",
-      "danger": "medium",
-      "desc": "画面リソースの差分更新を止める。一部画面が古くなる可能性",
-      "evidence": "gecko-sg.tiktokv.com 1件、gecko CDN群多数",
-      "id": "cfg_gecko",
-      "name": "Geckoリソース更新",
-      "presets": [
-        "max"
-      ]
-    },
-    {
-      "blockPaths": [
         "/service/1/app_notice_status"
       ],
       "cat": "push",
@@ -232,21 +140,6 @@ const TWEAK_CATALOG = {
       "presets": [
         "max"
       ]
-    },
-    {
-      "blockPaths": [
-        "/service/1/update_token"
-      ],
-      "cat": "push",
-      "danger": "medium",
-      "desc": "プッシュ通知が届かなくなる",
-      "evidence": "/service/1/update_token/ 実在。用途は推定",
-      "id": "push_token",
-      "name": "プッシュトークン登録（update_token）",
-      "presets": [
-        "max"
-      ],
-      "unverified": true
     },
     {
       "blockHosts": [
@@ -335,21 +228,6 @@ const TWEAK_CATALOG = {
     },
     {
       "blockHosts": [
-        "search.tiktokv.com"
-      ],
-      "cat": "feature",
-      "danger": "medium",
-      "desc": "検索が壊れる可能性",
-      "evidence": "search.tiktokv.com 1件",
-      "id": "feat_search",
-      "name": "検索ホスト（search.tiktokv.com）",
-      "presets": [
-        "max"
-      ],
-      "unverified": true
-    },
-    {
-      "blockHosts": [
         "inapp.tiktokv.com"
       ],
       "cat": "feature",
@@ -361,23 +239,6 @@ const TWEAK_CATALOG = {
       "presets": [
         "max"
       ],
-      "unverified": true
-    },
-    {
-      "blockHosts": [
-        "scc.tiktokv.com",
-        "xdevice-api.tiktokv.com",
-        "sami.tiktokv.com",
-        "sami-va.tiktokv.com",
-        "sami-sg.tiktokv.com"
-      ],
-      "cat": "feature",
-      "danger": "high",
-      "desc": "用途不明。止めると何が壊れるか未確認",
-      "evidence": "scc.tiktokv.com 5件、xdevice-api 3件、sami系 4件。用途未特定",
-      "id": "feat_unknown",
-      "name": "用途未特定ホスト（scc/xdevice/sami）",
-      "presets": [],
       "unverified": true
     },
     {
@@ -452,79 +313,6 @@ const TWEAK_CATALOG = {
             "startPreload",
             "prefetch",
             "preload:completion:"
-          ]
-        }
-      ],
-      "presets": [
-        "max"
-      ],
-      "unverified": true
-    },
-    {
-      "cat": "preload",
-      "danger": "medium",
-      "desc": "基盤を止めるため影響範囲が広い可能性",
-      "evidence": "クラス名strings実在。役割は推定・未確認",
-      "id": "pre_bd",
-      "name": "汎用先読み基盤停止（BDPreloadManager）",
-      "noop": [
-        {
-          "classes": [
-            "BDPreloadManager"
-          ],
-          "selectors": [
-            "preload",
-            "startPreload",
-            "prefetch"
-          ]
-        }
-      ],
-      "presets": [
-        "max"
-      ],
-      "unverified": true
-    },
-    {
-      "cat": "preload",
-      "danger": "high",
-      "desc": "おすすめ視聴の滑らかさに直結。止めると読み込み待ちが増える",
-      "evidence": "AWEFeedPreloadManagerクラス名実在。未確認",
-      "id": "pre_feed",
-      "name": "フィード先読み停止",
-      "noop": [
-        {
-          "classes": [
-            "AWEFeedPreloadManager",
-            "AWEFollowingFeedPreloadManager"
-          ],
-          "selectors": [
-            "preload",
-            "startPreload",
-            "prefetch",
-            "preloadNextCellIfNeeded"
-          ]
-        }
-      ],
-      "presets": [],
-      "unverified": true
-    },
-    {
-      "cat": "init",
-      "danger": "medium",
-      "desc": "リソース更新基盤の初期化を止める候補",
-      "evidence": "GeckoManagerクラス名strings実在（3件）。セレクタ未確認",
-      "id": "init_gecko",
-      "name": "Gecko初期化停止",
-      "noop": [
-        {
-          "classes": [
-            "GeckoManager"
-          ],
-          "selectors": [
-            "start",
-            "setup",
-            "startWithConfig:",
-            "setupWithConfig:"
           ]
         }
       ],
