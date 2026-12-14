@@ -370,12 +370,13 @@ function syncTweakCheckboxes() {
   });
 }
 function buildTweakConfig() {
-  const cfg = { version: 1, log: true, blockHosts: [], blockHostContains: [],
+  const cfg = { version: 1, log: true, items: [], blockHosts: [], blockHostContains: [],
     blockPaths: [], blockHostPaths: [], noop: [] };
   const seen = { blockHosts: new Set(), blockHostContains: new Set(), blockPaths: new Set(),
     blockHostPaths: new Set(), noop: new Set() };
   for (const item of TWEAK_CATALOG.items) {
     if (!state.tweakSelected.has(item.id)) continue;
+    cfg.items.push(item.id);
     for (const field of ["blockHosts", "blockHostContains", "blockPaths"]) {
       for (const v of item[field] || []) {
         if (!seen[field].has(v)) { seen[field].add(v); cfg[field].push(v); }
