@@ -562,8 +562,8 @@ const CATEGORIES = [
       } },
   ]},
   { id: "sign", title: "署名情報（再署名前提）", rules: [
-    { id: "sign-scinfo", label: "SC_Info", desc: "App Store署名情報。再署名するなら不要", risk: "safe", ref: "約25.6MB", test: (p) => /\/SC_Info\//.test(p) },
-    { id: "sign-codesig", label: "_CodeSignature", desc: "コード署名ディレクトリ", risk: "safe", ref: "約1.8MB", test: (p) => /\/_CodeSignature\//.test(p) },
+    { id: "sign-scinfo", label: "SC_Info", desc: "App Store署名情報。再署名するなら不要", risk: "safe", ref: "約24.4MiB", test: (p) => /\/SC_Info\//.test(p) },
+    { id: "sign-codesig", label: "_CodeSignature", desc: "コード署名ディレクトリ", risk: "safe", ref: "約0.4MiB", test: (p) => /\/_CodeSignature\//.test(p) },
     { id: "sign-prov", label: "embedded.mobileprovision", desc: "埋め込みプロビジョニングプロファイル", risk: "safe", ref: "小", test: (p) => /\/embedded\.mobileprovision$/.test(p) },
   ]},
   { id: "feature", title: "機能バンドル・内部zip", rules: [
@@ -581,12 +581,19 @@ const CATEGORIES = [
     { id: "feat-minis", label: "Minis（ミニアプリ）", desc: "TikTokMinis.bundle", risk: "high", ref: "展開 約0.3MB", test: (p) => bundleHas(p, "TikTokMinis") },
     { id: "feat-wallet", label: "ウォレット／決済", desc: "PIPOWalletImpl.bundle", risk: "high", ref: "展開 約0.3MB", test: (p) => bundleHas(p, "PIPOWallet") },
     { id: "feat-liverev", label: "ライブ収益系", desc: "live_revenue系内部zip。配信者の収益機能に影響", risk: "high", ref: "内部zip群の一部", test: (p) => zipNameHas(p, ["live_revenue", "live-revenue", "liverevenue"]) },
+    { id: "feat-livefx", label: "ライブ演出素材", desc: "IESLiveMTKit内の動画・Lottie・画像。ギフト等の演出が欠ける（ライブ視聴自体は残す想定）", risk: "mid", ref: "約6.9MiB", test: (p) => /IESLiveMTKit\.bundle\/file\/(video|lottie|webp)\//.test(p) },
+    { id: "feat-livematch", label: "ライブ対戦系zip", desc: "live match系内部zip。ライブ対戦の表示に影響", risk: "mid", ref: "約2.3MiB", test: (p) => zipNameHas(p, ["live_tt_live_lynx_match", "live_match"]) },
+    { id: "feat-smallbundles", label: "その他小バンドル", desc: "Compliance・POI画像・UGKit・Kids・PrivacyKit等。該当画面に影響する可能性", risk: "mid", ref: "約1.7MiB", test: (p) => ["TikTokComplianceSwift","TikTokPOIImage","TikTokUGKit","TikTokKids","TikTokPrivacyKit","TTKChannelAuthBiz","TikTokBizUIComponent","AWESplashKit"].some((n) => bundleHas(p, n)) },
+    { id: "feat-oldfont", label: "旧TikTokSansフォント", desc: "TikTokSans-VF-v3_3.ttf のみ。表示崩れの可能性", risk: "mid", ref: "約0.4MiB", test: (p) => /TikTokSans-VF-v3_3\.ttf$/.test(p) },
     { id: "feat-internal-other", label: "その他の内部zip", desc: "残りの内部zip（live系除く）。実験的項目", risk: "high", ref: "内部zip群 合計約34.1MBの残り", test: (p) => isInternalZip(p) && !zipNameHas(p, ["promote", "ecom", "mall", "commerce", "search", "live"]) },
   ]},
   { id: "other", title: "その他", rules: [
     { id: "oth-watch", label: "Watchアプリ", desc: ".app/Watch 以下（48.1.0のIPAには無し）", risk: "safe", ref: "IPAによる", test: (p) => /\.app\/Watch\//.test(p) },
     { id: "oth-clips", label: "App Clips", desc: "AppClips 以下（48.1.0のIPAには無し）", risk: "safe", ref: "IPAによる", test: (p) => /\/AppClips\//.test(p) },
     { id: "oth-guide", label: "ウィジェットガイド画像", desc: "アプリ直下の guide 系PNG", risk: "safe", ref: "小", test: (p) => /\.app\/[^\/]*guide[^\/]*\.png$/i.test(p) },
+    { id: "oth-bitcode", label: "ビットコード（.bc）", desc: "App Store再コンパイル用。実行時は使われない", risk: "safe", ref: "約0.6MiB", test: (p) => /\.bc$/i.test(p) },
+    { id: "oth-privacy", label: "プライバシーマニフェスト", desc: "PrivacyInfo.xcprivacy（App Store審査用）", risk: "safe", ref: "小", test: (p) => /PrivacyInfo\.xcprivacy$/.test(p) },
+    { id: "oth-tests", label: "Tests.metallib", desc: "テスト用シェーダ", risk: "safe", ref: "小", test: (p) => /\/Tests\.metallib$/.test(p) },
     { id: "oth-odr", label: "OnDemandResources.plist", desc: "オンデマンドリソース定義。一部取得に影響する可能性", risk: "high", ref: "約0.4MB", test: (p) => /\/OnDemandResources\.plist$/.test(p) },
     { id: "oth-fonts", label: "フォント（.ttf/.otf/.ttc）", desc: "表示崩れの可能性が高い実験的項目", risk: "high", ref: "数MB", test: (p) => /\.(ttf|otf|ttc)$/i.test(p) },
   ]},
@@ -615,7 +622,8 @@ const KEEP_GROUPS = [
 function isProtected(e) {
   if (state.infoEntry && e.index === state.infoEntry.index) return true;
   if (state.execEntry && e.index === state.execEntry.index) return true;
-  if (e.name.includes("TikTokCore.framework/")) return true;
+  if (e.name.includes("TikTokCore.framework/") &&
+      !/\/(SC_Info|_CodeSignature)\//.test(e.name)) return true;
   if (e.name === state.appPath || e.name === "Payload/" || e.name === "Payload") return true;
   return false;
 }
