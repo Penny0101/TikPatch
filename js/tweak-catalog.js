@@ -144,20 +144,26 @@ const TWEAK_CATALOG = {
     {
       "blockHostContains": [
         "oec-",
-        "tiktokglobalshop"
+        "tiktokglobalshop",
+        "shop.tiktok"
       ],
       "blockHosts": [
-        "oec-api.tiktokv.com"
+        "oec-api.tiktokv.com",
+        "shop.tiktok.com"
       ],
       "blockPaths": [
-        "/api/shop/",
-        "/api/v1/shop/",
-        "/api/v1/mall/",
-        "/api/v2/mall/",
-        "/api/v1/shop_tab/",
-        "/api/v1/oec/",
-        "/aweme/v1/oec/",
-        "/api/ad/acshop/"
+        "/api/shop",
+        "/api/v1/shop",
+        "/api/v2/shop",
+        "/api/v1/mall",
+        "/api/v2/mall",
+        "/api/v1/shop_tab",
+        "/api/v1/oec",
+        "/aweme/v1/oec",
+        "/api/ad/acshop",
+        "/api/oec/",
+        "mall/homepage",
+        "shop_tab/landing"
       ],
       "cat": "feature",
       "danger": "low",
@@ -254,9 +260,11 @@ const TWEAK_CATALOG = {
     },
     {
       "blockPaths": [
-        "/tiktok/feed/nearby/",
-        "/tiktok/nearby/region/",
-        "/aweme/v1/hot/local/list/"
+        "/tiktok/feed/nearby",
+        "/tiktok/nearby/",
+        "/aweme/v1/hot/local/list",
+        "/aweme/v1/nearby",
+        "/tiktok/v1/nearby"
       ],
       "cat": "feature",
       "danger": "medium",
@@ -270,10 +278,9 @@ const TWEAK_CATALOG = {
     },
     {
       "blockPaths": [
-        "/tiktok/v1/paid_content/mini_drama",
-        "/tiktok/v2/paid_content/mini_drama_center",
-        "/tiktok/v1/paid_content/collection/mini_drama_list",
-        "/paidcontent/drama/"
+        "mini_drama",
+        "/paidcontent/drama/",
+        "/aweme/v1/search/drama/"
       ],
       "cat": "feature",
       "danger": "medium",
@@ -287,15 +294,13 @@ const TWEAK_CATALOG = {
     },
     {
       "blockPaths": [
-        "/aweme/v1/discover/search",
-        "/aweme/v1/hot/search/list/",
-        "/aweme/v1/hot/local/list/",
-        "/discover/trending/",
-        "/search/trending/",
-        "/aweme/v1/search/asset_trending_list/",
-        "/aweme/v1/discover/",
+        "/aweme/v1/discover",
         "/aweme/v2/discover",
-        "/aweme/v1/hot/music/"
+        "/discover/trending",
+        "/search/trending",
+        "/aweme/v1/search/asset_trending_list",
+        "/aweme/v1/hot/",
+        "/tiktok/discover"
       ],
       "cat": "feature",
       "danger": "medium",
