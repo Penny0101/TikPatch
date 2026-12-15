@@ -671,7 +671,7 @@ async function doExport() {
         // Replace any previously injected copy, including renamed
         // duplicates (TikTokLiteTweak-2.dylib etc.), with a single one.
         if (new RegExp("^" + state.appPath.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") +
-              "Frameworks/TikTokLiteTweak(-\\d+)?\\.(dylib|json)$", "i").test(e.name)) {
+              "Frameworks/TikTokLiteTweak(Core)?(-\\d+)?\\.(dylib|json)$", "i").test(e.name)) {
           deleted.add(e.index);
           logLine("既存の " + e.name.split("/").pop() + " を置き換えます。");
         }
@@ -724,11 +724,14 @@ async function doExport() {
       // Embedded dylib wins: drop any manually added copy (incl. renamed
       // duplicates) so it is never injected twice.
       for (let i = inject.length - 1; i >= 0; i--) {
-        if (/^tiktoklitetweak(-\d+)?\.dylib$/i.test(inject[i].name)) {
+        if (/^tiktoklitetweak(core)?(-\d+)?\.dylib$/i.test(inject[i].name)) {
           logLine("手動追加の " + inject[i].name + " は内蔵版に置き換えます。");
           inject.splice(i, 1);
         }
       }
+      inject.push({ name: "TikTokLiteTweakCore.dylib",
+        bytes: decodeTweakCoreDylib(),
+        loadPath: "@rpath/TikTokLiteTweakCore.dylib" });
       inject.push({ name: "TikTokLiteTweak.dylib", bytes: decodeTweakDylib(),
         loadPath: "@rpath/TikTokLiteTweak.dylib" });
     }
