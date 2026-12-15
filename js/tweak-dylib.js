@@ -6648,3 +6648,9 @@ const TWEAK_DYLIB_B64 = [
   "Y2UAX2Rpc3BhdGNoX3JlbGVhc2UAX2Rpc3BhdGNoX3RpbWUAX2RsYWRkcgBfZnJlZQBfbWVtY2hyAGR5bGRfc3R1Yl9iaW5k",
   "ZXIAAAAAAAA=",
 ];
+function decodeTweakDylib() {
+  const bin = atob(TWEAK_DYLIB_B64.join(""));
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
