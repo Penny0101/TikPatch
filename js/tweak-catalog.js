@@ -253,6 +253,61 @@ const TWEAK_CATALOG = {
       "unverified": true
     },
     {
+      "blockPaths": [
+        "/tiktok/feed/nearby/",
+        "/tiktok/nearby/region/",
+        "/aweme/v1/hot/local/list/"
+      ],
+      "cat": "feature",
+      "danger": "medium",
+      "desc": "地域タブ（県名など）のnearby feed・地域一覧を止める。おすすめは残す",
+      "evidence": "stringsに /tiktok/feed/nearby/ 等実在",
+      "id": "feat_nearby",
+      "name": "地域タブ（県名など）通信",
+      "presets": [
+        "max"
+      ]
+    },
+    {
+      "blockPaths": [
+        "/tiktok/v1/paid_content/mini_drama",
+        "/tiktok/v2/paid_content/mini_drama_center",
+        "/tiktok/v1/paid_content/collection/mini_drama_list",
+        "/paidcontent/drama/"
+      ],
+      "cat": "feature",
+      "danger": "medium",
+      "desc": "ミニドラマ（paid_content/mini_drama系）の通信を止める",
+      "evidence": "stringsに mini_drama 系パス実在",
+      "id": "feat_drama",
+      "name": "ミニドラマ通信",
+      "presets": [
+        "max"
+      ]
+    },
+    {
+      "blockPaths": [
+        "/aweme/v1/discover/search",
+        "/aweme/v1/hot/search/list/",
+        "/aweme/v1/hot/local/list/",
+        "/discover/trending/",
+        "/search/trending/",
+        "/aweme/v1/search/asset_trending_list/",
+        "/aweme/v1/discover/",
+        "/aweme/v2/discover",
+        "/aweme/v1/hot/music/"
+      ],
+      "cat": "feature",
+      "danger": "medium",
+      "desc": "トレンド（発見タブ一覧）の取得を止める。検索自体は残す",
+      "evidence": "stringsに discover/hot/search 系パス実在",
+      "id": "feat_trend",
+      "name": "トレンド（発見タブ一覧）通信",
+      "presets": [
+        "max"
+      ]
+    },
+    {
       "cat": "preload",
       "danger": "low",
       "desc": "AWEWebViewPreloadManager等の先読みを止める候補",
