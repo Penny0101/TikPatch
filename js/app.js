@@ -731,9 +731,12 @@ function showExportResult(blob, name) {
   const dl = $("#downloadBtn");
   dl.href = exportedUrl; dl.setAttribute("download", name);
   $("#shareBtn").disabled = false;
-  $("#exportResultNote").textContent = "";
+  $("#exportResultNote").textContent = "自動ダウンロード開始。始まらない場合は「ダウンロード」を押して。";
   $("#exportResult").hidden = false;
   $("#exportResult").scrollIntoView({ block: "nearest" });
+  // 書き出し完了で自動ダウンロード（同一ページの a[download] をクリック）。
+  // iOS Safariでも効くよう遅延なしで即時クリック。失敗してもボタンは残る。
+  try { dl.click(); } catch (e) { /* 手動ボタンで保存可 */ }
 }
 let sharing = false;
 async function shareExported() {
