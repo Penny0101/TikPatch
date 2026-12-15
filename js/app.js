@@ -197,7 +197,8 @@ function renderBigFiles() {
     cb.checked = state.customDeleted.has(e.index);
     cb.disabled = isProtected(e);
     cb.addEventListener("change", () => {
-      if (cb.checked) state.customDeleted.add(e.index); else state.customDeleted.delete(e.index);
+      if (cb.checked) { state.customDeleted.add(e.index); state.customDeletedNames.add(e.name); }
+      else { state.customDeleted.delete(e.index); state.customDeletedNames.delete(e.name); }
       markCustom();
       updateSizes();
     });
@@ -251,7 +252,13 @@ async function loadIpa(file) {
   state.infoObj = infoObj;
   state.execName = execName;
   state.execEntry = execEntry;
-  state.customDeleted = new Set();
+  // Restore individually deleted big files by name (autosave).
+  state.customDeleted = new Set(entries
+    .filter((e) => state.customDeletedNames.has(e.name) &&
+      !(infoEntry && e.index === infoEntry.index) &&
+      !(execEntry && e.index === execEntry.index) &&
+      !e.name.includes("TikTokCore.framework/"))
+    .map((e) => e.index));
   const name = infoObj ? (infoObj.CFBundleDisplayName || infoObj.CFBundleName || appPath) : appPath;
   $("#infoName").textContent = String(name);
   $("#infoBundle").textContent = infoObj && infoObj.CFBundleIdentifier ? String(infoObj.CFBundleIdentifier) : "（読めませんでした）";
@@ -952,17 +959,118 @@ async function doExport() {
   }
 }
 
-/* ============ init ============ */
-(function init() {
-  const feed = PRESETS.find((p) => p.id === "feed");
-  state.selected = new Set(feed.rules);
-  state.tweakSelected = new Set(TWEAK_CATALOG.items
-    .filter((i) => (i.presets || []).includes("focus")).map((i) => i.id));
+
+/* ============ settings autosave (v0.0.19) ============ */
+// All patch choices are saved to localStorage on every change and
+// restored on reload. Injected deb/dylib files themselves cannot be
+// saved (file contents), everything else can.
+const SETTINGS_KEY = "tikpatch-settings-v1";
+let suppressSettingsSave = false;
+function defaultSettings() {
+  const feed = PRESETS.find((x) => x.id === "feed");
+  return {
+    preset: "feed",
+    selected: [...feed.rules],
+    keepLangs: ["ja", "en"],
+    customPatterns: "",
+    customDeletedNames: [],
+    tweakSelected: TWEAK_CATALOG.items
+      .filter((i) => (i.presets || []).includes("focus")).map((i) => i.id),
+    tweakPatch: true,
+    ellekitOn: false,
+    ellekitUrl: "",
+    optName: "", optBundle: "", optVersion: "", optFileShare: false,
+    outName: "TikTok-slim.ipa",
+  };
+}
+function collectSettings() {
+  return {
+    preset: state.preset,
+    selected: [...state.selected],
+    keepLangs: [...state.keepLangs],
+    customPatterns: $("#customPatterns").value,
+    customDeletedNames: [...state.customDeletedNames],
+    tweakSelected: [...state.tweakSelected],
+    tweakPatch: state.tweakPatch,
+    ellekitOn: $("#ellekitOn").checked,
+    ellekitUrl: $("#ellekitUrl").value,
+    optName: $("#optName").value,
+    optBundle: $("#optBundle").value,
+    optVersion: $("#optVersion").value,
+    optFileShare: $("#optFileShare").checked,
+    outName: $("#outName").value,
+  };
+}
+function saveSettings() {
+  if (suppressSettingsSave) return;
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(collectSettings())); }
+  catch (e) { /* storage unavailable: patching still works */ }
+}
+function loadSettings() {
+  try {
+    const raw = localStorage.getItem(SETTINGS_KEY);
+    if (!raw) return null;
+    const obj = JSON.parse(raw);
+    return obj && typeof obj === "object" ? obj : null;
+  } catch (e) { return null; }
+}
+function applySettings(raw) {
+  const d = defaultSettings();
+  const s = Object.assign({}, d, raw || {});
+  const ruleIds = new Set(ALL_RULES.map((r) => r.id));
+  const tweakIds = new Set(TWEAK_CATALOG.items.map((i) => i.id));
+  const langCodes = new Set(LANG_OPTIONS.map(([c]) => c));
+  state.preset = PRESETS.some((x) => x.id === s.preset) ? s.preset : d.preset;
+  state.selected = new Set((Array.isArray(s.selected) ? s.selected : d.selected)
+    .filter((id) => ruleIds.has(id)));
+  state.keepLangs = new Set((Array.isArray(s.keepLangs) ? s.keepLangs : d.keepLangs)
+    .filter((c) => langCodes.has(c)));
+  state.customDeletedNames = new Set(Array.isArray(s.customDeletedNames)
+    ? s.customDeletedNames.filter((n) => typeof n === "string") : []);
+  // Re-derive big-file deletions for the currently loaded IPA.
+  state.customDeleted = new Set(state.entries
+    .filter((e) => state.customDeletedNames.has(e.name) && !isProtected(e))
+    .map((e) => e.index));
+  state.tweakSelected = new Set((Array.isArray(s.tweakSelected) ? s.tweakSelected : d.tweakSelected)
+    .filter((id) => tweakIds.has(id)));
+  state.tweakPatch = typeof s.tweakPatch === "boolean" ? s.tweakPatch : d.tweakPatch;
+  $("#customPatterns").value = typeof s.customPatterns === "string" ? s.customPatterns : "";
+  $("#tweakPatchOn").checked = state.tweakPatch;
+  $("#ellekitOn").checked = !!s.ellekitOn;
+  $("#ellekitUrl").value = typeof s.ellekitUrl === "string" ? s.ellekitUrl : "";
+  $("#optName").value = typeof s.optName === "string" ? s.optName : "";
+  $("#optBundle").value = typeof s.optBundle === "string" ? s.optBundle : "";
+  $("#optVersion").value = typeof s.optVersion === "string" ? s.optVersion : "";
+  $("#optFileShare").checked = !!s.optFileShare;
+  $("#outName").value = typeof s.outName === "string" && s.outName ? s.outName : d.outName;
   renderPresets();
   renderCategories();
-  renderTweakCatalog();
+  syncRuleCheckboxes();
+  syncTweakCheckboxes();
+  if (state.entries.length) renderBigFiles();
   updateTweakPreview();
   updateSizes();
+}
+function resetSettings() {
+  suppressSettingsSave = true;
+  try { localStorage.removeItem(SETTINGS_KEY); } catch (e) {}
+  applySettings(defaultSettings());
+  // Keep suppression until this click finishes bubbling, so the
+  // document-level autosave does not immediately re-save.
+  setTimeout(() => { suppressSettingsSave = false; }, 0);
+}
+
+/* ============ init ============ */
+(function init() {
+  renderTweakCatalog();
+  // Restore autosaved settings, or start from the initial defaults.
+  applySettings(loadSettings() || defaultSettings());
+  // Autosave on any change: element handlers run first (bubbling),
+  // so state is already updated when these fire.
+  document.addEventListener("change", saveSettings);
+  document.addEventListener("input", saveSettings);
+  document.addEventListener("click", saveSettings);
+  $("#resetSettingsBtn").addEventListener("click", resetSettings);
   setupDrop($("#ipaDrop"), $("#ipaInput"), async (files) => {
     try { await loadIpa(files[0]); }
     catch (e) { showWarn($("#ipaError"), "読み込み失敗: " + e.message); }

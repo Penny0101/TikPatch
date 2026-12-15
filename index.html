@@ -6,11 +6,15 @@
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
 <title>TikTok IPA 軽量化パッチャー</title>
-<link rel="stylesheet" href="css/style.css?v=0.0.18" />
+<link rel="stylesheet" href="css/style.css?v=0.0.19" />
 </head>
 <body>
 <main>
   <p class="sub" style="margin-top:2px">視聴・検索・プロフィールを残して削る。出力は未署名（再署名が必要）。</p>
+  <div class="row" style="margin:4px 0 10px">
+    <span class="note grow">パッチ設定は自動保存（再読み込み後も同じ設定）</span>
+    <button class="btn ghost" id="resetSettingsBtn" type="button">初期値に戻す</button>
+  </div>
 
   <section class="card" aria-label="IPA選択">
     <h2><span class="num">1</span>IPAを選ぶ</h2>
@@ -152,10 +156,10 @@
   </div>
 </div>
 
-<script src="js/core.js?v=0.0.18"></script>
-<script src="js/tweak-catalog.js?v=0.0.18"></script>
-<script src="js/tweak-dylib.js?v=0.0.18"></script>
-<script src="js/app.js?v=0.0.18"></script>
-<div id="tikpatch-version" style="position:fixed;left:8px;bottom:8px;z-index:9999;font-size:11px;opacity:.55;pointer-events:none;font-family:monospace">v0.0.18</div>
+<script src="js/core.js?v=0.0.19"></script>
+<script src="js/tweak-catalog.js?v=0.0.19"></script>
+<script src="js/tweak-dylib.js?v=0.0.19"></script>
+<script src="js/app.js?v=0.0.19"></script>
+<div id="tikpatch-version" style="position:fixed;left:8px;bottom:8px;z-index:9999;font-size:11px;opacity:.55;pointer-events:none;font-family:monospace">v0.0.19</div>
 </body>
 </html>
