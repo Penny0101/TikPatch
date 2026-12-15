@@ -79,6 +79,41 @@ const TWEAK_CATALOG = {
     },
     {
       "blockHosts": [
+        "mon.isnssdk.com",
+        "mon.tiktokv.com",
+        "mon-va.tiktokv.com"
+      ],
+      "blockPaths": [
+        "/monitor/collect",
+        "/monitor/appmonitor",
+        "/collect_with_multiple_header"
+      ],
+      "cat": "log",
+      "danger": "low",
+      "desc": "クラッシュ・性能等の計測送信を止める。設定配信（gecko）は止めない",
+      "evidence": "実機解析で mon系ホストから /monitor/collect 送信を確認。stringsにも実在",
+      "id": "log_monitor",
+      "name": "計測送信（monitor/collect）",
+      "presets": [
+        "safe",
+        "focus",
+        "max"
+      ]
+    },
+    {
+      "cat": "log",
+      "danger": "medium",
+      "desc": "IP直打ちの /q（HTTPDNSの名前解決と推定）を止め、通常のDNSに任せる。接続が遅くなる可能性",
+      "evidence": "実機解析でIP直打ち /q が31回。stringsに https://%@/q?host=%@ 実在",
+      "id": "net_httpdns",
+      "name": "HTTPDNS（IP直打ち/q）",
+      "presets": [
+        "max"
+      ],
+      "unverified": true
+    },
+    {
+      "blockHosts": [
         "ads.tiktok.com",
         "ad-instantpage-sg.tiktokv.com"
       ],
