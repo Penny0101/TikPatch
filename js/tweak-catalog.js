@@ -79,7 +79,8 @@ const TWEAK_CATALOG = {
     },
     {
       "blockHosts": [
-        "ads.tiktok.com"
+        "ads.tiktok.com",
+        "ad-instantpage-sg.tiktokv.com"
       ],
       "cat": "ads",
       "danger": "low",
@@ -95,19 +96,25 @@ const TWEAK_CATALOG = {
     },
     {
       "blockPaths": [
-        "/api/ad/splash"
+        "/api/ad/splash",
+        "/api/ad/v1/splash"
       ],
       "cat": "ads",
       "danger": "low",
       "desc": "スプラッシュ広告の取得を止める",
-      "evidence": "/api/ad/splash/ 実在",
+      "evidence": "/api/ad/splash/ と /api/ad/v1/splash/stock/ 実在",
       "id": "ads_splash",
       "name": "起動時広告（/api/ad/splash）",
       "presets": [
+        "focus",
         "max"
       ]
     },
     {
+      "blockHostContains": [
+        "app-ads-services",
+        "googleadservices"
+      ],
       "blockHosts": [
         "www.googleadservices.com",
         "www.app-ads-services.com",
@@ -121,6 +128,69 @@ const TWEAK_CATALOG = {
       "evidence": "googleadservices 2件、app-ads-services系 4件、api-adservices.apple.com 1件、ugattribution 1件",
       "id": "ads_sdk",
       "name": "外部広告計測SDK",
+      "presets": [
+        "safe",
+        "focus",
+        "max"
+      ]
+    },
+    {
+      "blockPaths": [
+        "/tiktok/v1/ad/candidate/",
+        "/tiktok/v1/ad/incentive/",
+        "/tiktok/v1/ad/long_video/mid_roll/",
+        "/tiktok/v1/ad/live/component/detail/",
+        "/tiktok/v1/ad/brand_zone/",
+        "/tiktok/v1/ad/profile_page/",
+        "/tiktok/v1/skylight/ad",
+        "/tiktok/ug/landing/ads/",
+        "/tiktok/minis/adplacement/",
+        "/api/ad/v1/search/card/query",
+        "/api/ad/v1/landingpage/"
+      ],
+      "cat": "ads",
+      "danger": "medium",
+      "desc": "広告候補・インセンティブ・中間広告等の取得を止める。フィード自体は止めない",
+      "evidence": "48.1.0 stringsに各パス実在。フィード内広告が別取得かは実機未確認",
+      "id": "ads_paths",
+      "name": "広告取得・表示系パス",
+      "presets": [
+        "focus",
+        "max"
+      ]
+    },
+    {
+      "blockHostContains": [
+        "pangle-ads",
+        "doubleclick",
+        "adnxs"
+      ],
+      "blockHosts": [
+        "pangle-ads.com",
+        "www.doubleclick.net",
+        "doubleclick.net",
+        "adnxs.com",
+        "adnxs-simple.com",
+        "singular.net",
+        "kochava.com",
+        "tenjin.io",
+        "inmobi.com"
+      ],
+      "blockPaths": [
+        "/anchor/ads/event/report/",
+        "/partnership/click_attribution_report/",
+        "/sub/leads/event/report/",
+        "/api/ad/v1/data_interact",
+        "/api/ad/v1/iab/ccl_report",
+        "/api/ad/v1/iab/cf_report",
+        "/tiktok/v1/ad/incentive/action/report/"
+      ],
+      "cat": "ads",
+      "danger": "low",
+      "desc": "広告の表示・クリック計測と外部計測SDK送信を止める",
+      "evidence": "48.1.0 stringsに各パス・ホスト実在",
+      "id": "ads_measure",
+      "name": "広告計測・レポート送信",
       "presets": [
         "safe",
         "focus",
