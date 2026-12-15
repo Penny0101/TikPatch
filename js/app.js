@@ -409,7 +409,6 @@ function updateTweakPreview() {
   const n = state.tweakSelected.size;
   $("#tweakSummary").textContent = "選択 " + n + "件";
   $("#tweakJson").textContent = JSON.stringify(cfg, null, 2);
-  $("#debDownloadBtn").disabled = n === 0;
   for (const cat of TWEAK_CATALOG.categories) {
     const el = document.querySelector('[data-tweak-cat-total="' + cat.id + '"]');
     if (!el) continue;
@@ -466,119 +465,6 @@ async function shareTweakExport() {
     btn.disabled = false;
   }
 }
-/* ---- deb building (ar + tar.gz, rootless) ---- */
-async function gzipBytes(bytes) {
-  if (typeof CompressionStream === "undefined") throw new Error("このブラウザはgzip圧縮に対応していません");
-  return streamTransform(bytes, new CompressionStream("gzip"));
-}
-function tarEntry(name, data, mode, isDir) {
-  const header = new Uint8Array(512);
-  const enc = new TextEncoder();
-  const put = (off, str) => header.set(enc.encode(str), off);
-  const octal = (off, len, value) => put(off, value.toString(8).padStart(len - 1, "0") + "\0");
-  put(0, name);
-  octal(100, 8, mode);
-  octal(108, 8, 0);
-  octal(116, 8, 0);
-  octal(124, 12, isDir ? 0 : data.length);
-  octal(136, 12, Math.floor(Date.now() / 1000));
-  for (let i = 148; i < 156; i++) header[i] = 0x20;
-  header[156] = (isDir ? "5" : "0").charCodeAt(0);
-  put(257, "ustar\0");
-  put(263, "00");
-  put(265, "root");
-  put(297, "root");
-  let sum = 0;
-  for (let i = 0; i < 512; i++) sum += header[i];
-  put(148, sum.toString(8).padStart(6, "0") + "\0 ");
-  if (isDir) return [header];
-  const padded = new Uint8Array(Math.ceil(data.length / 512) * 512);
-  padded.set(data);
-  return [header, padded];
-}
-function buildTar(entries) {
-  const parts = [];
-  for (const e of entries) parts.push(...tarEntry(e.name, e.data, e.mode, e.isDir));
-  parts.push(new Uint8Array(1024));
-  const total = parts.reduce((a, p) => a + p.length, 0);
-  const out = new Uint8Array(total);
-  let off = 0;
-  for (const p of parts) { out.set(p, off); off += p.length; }
-  return out;
-}
-function arMember(name, data) {
-  const enc = new TextEncoder();
-  const field = (s, len) => String(s).padEnd(len, " ").slice(0, len);
-  const header = enc.encode(
-    field(name + "/", 16) + field(Math.floor(Date.now() / 1000), 12) +
-    field(0, 6) + field(0, 6) + field("100644", 8) + field(data.length, 10) + "`\n");
-  const parts = [header, data];
-  if (data.length % 2) parts.push(enc.encode("\n"));
-  const total = parts.reduce((a, p) => a + p.length, 0);
-  const out = new Uint8Array(total);
-  let off = 0;
-  for (const p of parts) { out.set(p, off); off += p.length; }
-  return out;
-}
-const TWEAK_DEB_VERSION = "1.0.0";
-async function buildDebBytes() {
-  const enc = new TextEncoder();
-  const control = [
-    "Package: com.sara.tiktoklitetweak",
-    "Name: TikTokLiteTweak",
-    "Version: " + TWEAK_DEB_VERSION,
-    "Architecture: iphoneos-arm64",
-    "Description: TikTokの不要な通信・機能を止める軽量化tweak（選択項目は設定JSONで切替）",
-    "Maintainer: sara",
-    "Author: sara",
-    "Section: Tweaks",
-    "Depends: ellekit | mobilesubstrate",
-    "",
-  ].join("\n");
-  const filterPlist = '<?xml version="1.0" encoding="UTF-8"?>\n' +
-    '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n' +
-    '<plist version="1.0">\n<dict>\n\t<key>Filter</key>\n\t<dict>\n\t\t<key>Bundles</key>\n' +
-    '\t\t<array>\n\t\t\t<string>com.ss.iphone.ugc.Ame</string>\n\t\t</array>\n\t</dict>\n</dict>\n</plist>\n';
-  const dir = "./var/jb/Library/MobileSubstrate/DynamicLibraries/";
-  const dataEntries = [
-    { name: "./var/", isDir: true, mode: 0o755 },
-    { name: "./var/jb/", isDir: true, mode: 0o755 },
-    { name: "./var/jb/Library/", isDir: true, mode: 0o755 },
-    { name: "./var/jb/Library/MobileSubstrate/", isDir: true, mode: 0o755 },
-    { name: dir, isDir: true, mode: 0o755 },
-    { name: dir + "TikTokLiteTweak.dylib", data: decodeTweakDylib(), mode: 0o755 },
-    { name: dir + "TikTokLiteTweak.plist", data: enc.encode(filterPlist), mode: 0o644 },
-    { name: dir + "TikTokLiteTweak.json", data: tweakConfigBytes(), mode: 0o644 },
-  ];
-  const controlTarGz = await gzipBytes(buildTar([
-    { name: "./control", data: enc.encode(control), mode: 0o644 },
-  ]));
-  const dataTarGz = await gzipBytes(buildTar(dataEntries));
-  const parts = [enc.encode("!<arch>\n"),
-    arMember("debian-binary", enc.encode("2.0\n")),
-    arMember("control.tar.gz", controlTarGz),
-    arMember("data.tar.gz", dataTarGz)];
-  const total = parts.reduce((a, p) => a + p.length, 0);
-  const out = new Uint8Array(total);
-  let off = 0;
-  for (const p of parts) { out.set(p, off); off += p.length; }
-  return out;
-}
-async function downloadDeb() {
-  if (!state.tweakSelected.size) return;
-  const btn = $("#debDownloadBtn");
-  btn.disabled = true;
-  try {
-    const bytes = await buildDebBytes();
-    showTweakResult(bytes, "com.sara.tiktoklitetweak_" + TWEAK_DEB_VERSION + "_iphoneos-arm64.deb",
-      "application/vnd.debian.binary-package");
-  } catch (e) {
-    $("#tweakSummary").textContent = "deb作成エラー: " + (e && e.message ? e.message : e);
-  } finally {
-    btn.disabled = state.tweakSelected.size === 0;
-  }
-}
-
 /* ============ ZIP writing (raw copy for unchanged entries) ============ */
 const textEnc = new TextEncoder();
 function dosDateTime(d) {
@@ -1085,7 +971,6 @@ function resetSettings() {
     updateTweakPreview();
     updateSizes();
   });
-  $("#debDownloadBtn").addEventListener("click", downloadDeb);
   $("#tweakJsonBtn").addEventListener("click", () =>
     showTweakResult(tweakConfigBytes(), "TikTokLiteTweak.json", "application/json"));
   $("#tweakShareBtn").addEventListener("click", shareTweakExport);
