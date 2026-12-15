@@ -162,6 +162,7 @@ function updateSizes() {
   const deleted = computeDeleted();
   let saved = 0;
   for (const i of deleted) saved += state.entries[i].compSize;
+  for (const r of ALL_RULES) if (r.transform && state.selected.has(r.id)) saved += ruleStats(r).comp;
   const orig = state.ipaFile.size;
   const injectSize = state.inject.reduce((a, x) => a + x.bytes.length, 0) +
     (state.tweakPatch && state.tweakSelected.size ? TWEAK_DYLIB_SIZE + tweakConfigBytes().length : 0);
@@ -775,6 +776,23 @@ async function doExport() {
         }
       }
     }
+    // --- optional: strip TikTokCore code signature (streaming) ---
+    let strippedCore = null;
+    if (state.selected.has("sign-corecodesig")) {
+      const coreEntry = state.entries.find((e) =>
+        e.name.includes("TikTokCore.framework/TikTokCore") && !deleted.has(e.index));
+      if (coreEntry) {
+        try {
+          logLine("TikTokCoreの署名本体を除去中（時間がかかります）…");
+          strippedCore = await stripMachOCodeSignature(state.ipaFile, coreEntry, logLine);
+          logLine("署名除去完了: -" + fmtMB(strippedCore.saved) +
+            "（圧縮後 " + fmtMB(coreEntry.compSize) + " → " + fmtMB(strippedCore.compSize) + "）");
+        } catch (e) {
+          logLine("警告: 署名除去に失敗したため通常コピーします: " + (e && e.message ? e.message : e));
+          strippedCore = null;
+        }
+      }
+    }
     // --- assemble output entry list ---
     const out = [];
     for (const e of state.entries) {
@@ -783,6 +801,14 @@ async function doExport() {
         out.push(await prepareDataEntry(e.name, modifiedInfo, e.extAttrs));
       } else if (modifiedExec && state.execEntry && e.index === state.execEntry.index) {
         out.push(await prepareDataEntry(e.name, modifiedExec, e.extAttrs));
+      } else if (strippedCore && e.name.includes("TikTokCore.framework/TikTokCore")) {
+        out.push({
+          name: e.name, method: 8, crc: strippedCore.crc,
+          compSize: strippedCore.compSize, uncompSize: strippedCore.uncompSize,
+          flags: 0x0800, modTime: e.modTime, modDate: e.modDate,
+          versionNeeded: 20, versionMadeBy: e.versionMadeBy, extAttrs: e.extAttrs,
+          data: strippedCore.blob,
+        });
       } else {
         out.push({
           name: e.name, method: e.method, crc: e.crc,

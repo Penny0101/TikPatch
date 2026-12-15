@@ -27,6 +27,10 @@ function crc32(bytes) {
   for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
   return (c ^ 0xFFFFFFFF) >>> 0;
 }
+function crc32Update(c, bytes) {
+  for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+  return c;
+}
 
 /* inflate / deflate via Compression Streams */
 async function streamTransform(bytes, stream) {
@@ -565,6 +569,7 @@ const CATEGORIES = [
     { id: "sign-scinfo", label: "SC_Info", desc: "App Store署名情報。再署名するなら不要", risk: "safe", ref: "約24.4MiB", test: (p) => /\/SC_Info\//.test(p) },
     { id: "sign-codesig", label: "_CodeSignature", desc: "コード署名ディレクトリ", risk: "safe", ref: "約0.4MiB", test: (p) => /\/_CodeSignature\//.test(p) },
     { id: "sign-prov", label: "embedded.mobileprovision", desc: "埋め込みプロビジョニングプロファイル", risk: "safe", ref: "小", test: (p) => /\/embedded\.mobileprovision$/.test(p) },
+    { id: "sign-corecodesig", label: "TikTokCore内の署名本体", desc: "バイナリ末尾の署名約22.9MiBを除去。再署名で一部戻る。書き出しが重い（手動選択のみ）", risk: "mid", ref: "約22.9MiB", transform: true, estBytes: 24024192, test: () => false },
   ]},
   { id: "feature", title: "機能バンドル・内部zip", rules: [
     { id: "feat-promote", label: "プロモート／広告系", desc: "内部zipの promote 系（TikTokInternalPackages内）", risk: "high", ref: "内部zip群 合計約34.1MBの一部", test: (p) => zipNameHas(p, ["promote"]) },
@@ -606,7 +611,7 @@ const PRESETS = [
   { id: "feed", title: "おすすめ", desc: "視聴・検索・プロフィールを残す（安全項目のみ）",
     rules: ALL_RULES.filter((r) => r.risk === "safe").map((r) => r.id) },
   { id: "max", title: "最大・実験的", desc: "全部削る。起動しない可能性あり",
-    rules: ALL_RULES.map((r) => r.id) },
+    rules: ALL_RULES.filter((r) => !r.transform).map((r) => r.id) },
   { id: "custom", title: "カスタム", desc: "項目を自分で選ぶ", rules: null },
 ];
 const KEEP_GROUPS = [
@@ -648,9 +653,112 @@ function computeDeleted() {
   return deleted;
 }
 function ruleStats(rule) {
+  if (rule.transform) {
+    const has = state.entries.some((e) => e.name.includes("TikTokCore.framework/TikTokCore"));
+    return { comp: has ? (rule.estBytes || 0) : 0, count: has ? 1 : 0 };
+  }
   let comp = 0, count = 0;
   for (const e of state.entries) {
     if (!isProtected(e) && rule.test(e.name)) { comp += e.compSize; count++; }
   }
   return { comp, count };
+}
+
+/* ============ Mach-O: strip LC_CODE_SIGNATURE (streaming) ============ */
+function patchStripHeader(head, totalSize) {
+  const dv = new DataView(head.buffer, head.byteOffset, head.byteLength);
+  if (head.length < 32 || dv.getUint32(0, true) !== 0xFEEDFACF) return null;
+  const ncmds = dv.getUint32(16, true), sizeofcmds = dv.getUint32(20, true);
+  if (!ncmds || ncmds > 4096 || 32 + sizeofcmds > head.length) return null;
+  let p = 32, sigPos = -1, sigSize = 0, sigOff = 0, sigDataSize = 0, linkPos = -1;
+  for (let i = 0; i < ncmds; i++) {
+    if (p + 8 > 32 + sizeofcmds) return null;
+    const cmd = dv.getUint32(p, true), cmdsize = dv.getUint32(p + 4, true);
+    if (cmdsize < 8 || p + cmdsize > 32 + sizeofcmds) return null;
+    if (cmd === 0x1d && cmdsize >= 16) {
+      sigPos = p; sigSize = cmdsize;
+      sigOff = dv.getUint32(p + 8, true); sigDataSize = dv.getUint32(p + 12, true);
+    } else if (cmd === 0x19 && cmdsize >= 72) {
+      let name = "";
+      for (let j = 0; j < 16 && head[p + 8 + j]; j++) name += String.fromCharCode(head[p + 8 + j]);
+      if (name === "__LINKEDIT") linkPos = p;
+    }
+    p += cmdsize;
+  }
+  if (sigPos < 0 || linkPos < 0 || !sigDataSize) return null;
+  if (sigOff + sigDataSize !== totalSize) return null;
+  const leFileOff = Number(dv.getBigUint64(linkPos + 40, true));
+  const leFileSize = Number(dv.getBigUint64(linkPos + 48, true));
+  if (leFileOff > sigOff || leFileOff + leFileSize !== totalSize) return null;
+  const newLeSize = sigOff - leFileOff;
+  dv.setBigUint64(linkPos + 32, BigInt(Math.ceil(newLeSize / 16384) * 16384), true);
+  dv.setBigUint64(linkPos + 48, BigInt(newLeSize), true);
+  const cmdsEnd = 32 + sizeofcmds;
+  head.copyWithin(sigPos, sigPos + sigSize, cmdsEnd);
+  head.fill(0, cmdsEnd - sigSize, cmdsEnd);
+  dv.setUint32(16, ncmds - 1, true);
+  dv.setUint32(20, sizeofcmds - sigSize, true);
+  return { cut: sigOff, saved: sigDataSize };
+}
+async function stripMachOCodeSignature(file, e, log) {
+  if (typeof DecompressionStream === "undefined" || typeof CompressionStream === "undefined")
+    throw new Error("このブラウザはストリーム圧縮に対応していません");
+  const start = await entryDataStart(file, e);
+  let input = file.slice(start, start + e.compSize).stream();
+  if (e.method === 8) input = input.pipeThrough(new DecompressionStream("deflate-raw"));
+  else if (e.method !== 0) throw new Error("未対応の圧縮方式です");
+  const cs = new CompressionStream("deflate-raw");
+  const writer = cs.writable.getWriter();
+  let parts = [], compSize = 0, buffered = 0;
+  const pumpOut = (async () => {
+    const r = cs.readable.getReader();
+    for (;;) {
+      const { done, value } = await r.read();
+      if (done) break;
+      parts.push(value); compSize += value.length; buffered += value.length;
+      if (buffered >= 32 * 1024 * 1024) { parts = [new Blob(parts)]; buffered = 0; }
+    }
+  })();
+  let crc = 0xFFFFFFFF, outSize = 0, inPos = 0, cut = Infinity, saved = 0;
+  let headerChunks = [], headerLen = 0, headerDone = false, nextLog = 100 * 1024 * 1024;
+  const emit = async (bytes) => {
+    if (!bytes.length) return;
+    crc = crc32Update(crc, bytes);
+    outSize += bytes.length;
+    await writer.write(bytes);
+  };
+  try {
+    const reader = input.getReader();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      let chunk = value;
+      if (!headerDone) {
+        headerChunks.push(chunk); headerLen += chunk.length;
+        if (headerLen < 65536 && headerLen < e.uncompSize) continue;
+        const head = new Uint8Array(headerLen);
+        let o = 0;
+        for (const c of headerChunks) { head.set(c, o); o += c.length; }
+        headerChunks = [];
+        const res = patchStripHeader(head, e.uncompSize);
+        if (!res) throw new Error("署名の位置が想定と違うため中止");
+        cut = res.cut; saved = res.saved; headerDone = true;
+        chunk = head;
+      }
+      const room = cut - inPos;
+      if (room > 0) await emit(room >= chunk.length ? chunk : chunk.subarray(0, room));
+      inPos += chunk.length;
+      if (log && inPos >= nextLog) { log("TikTokCore署名除去: " + fmtMB(inPos) + " / " + fmtMB(e.uncompSize)); nextLog += 100 * 1024 * 1024; }
+      if (inPos >= cut) { try { await reader.cancel(); } catch (err) {} break; }
+    }
+    if (!headerDone || outSize !== cut) throw new Error("展開サイズが想定と違います");
+    await writer.close();
+    await pumpOut;
+  } catch (err) {
+    try { await writer.abort(err); } catch (e2) {}
+    try { await pumpOut; } catch (e2) {}
+    throw err;
+  }
+  return { blob: new Blob(parts), crc: (crc ^ 0xFFFFFFFF) >>> 0,
+    compSize, uncompSize: outSize, saved };
 }
