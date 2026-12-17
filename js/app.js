@@ -656,14 +656,15 @@ function siteVersion() {
   return m ? m[0] : "";
 }
 function versionedOutName(raw) {
-  let name = (raw || "").trim() || "TikTok-slim.ipa";
+  let name = (raw || "").trim() || "TikPatch.ipa";
   if (!/\.ipa$/i.test(name)) name += ".ipa";
   const version = siteVersion();
   if (!version) return name;
   const ext = name.slice(-4);
-  let base = name.slice(0, -4).trim() || "TikTok-slim";
+  let base = name.slice(0, -4).trim() || "TikPatch";
   if (base.includes("_" + version) || base.includes("-" + version)) return base + ext;
-  base = base.replace(/[_-]v\d+(?:\.\d+)+$/i, "") || "TikTok-slim";
+  base = base.replace(/[_-]v\d+(?:\.\d+)+$/i, "") || "TikPatch";
+  if (base === "TikTok-slim") base = "TikPatch";
   return base + "_" + version + ext;
 }
 async function doExport() {
@@ -913,7 +914,7 @@ function defaultSettings() {
     ellekitOn: false,
     ellekitUrl: "",
     optName: "", optBundle: "", optVersion: "", optFileShare: false,
-    outName: "TikTok-slim.ipa",
+    outName: "TikPatch.ipa",
   };
 }
 function collectSettings() {
@@ -975,7 +976,7 @@ function applySettings(raw) {
   $("#optBundle").value = typeof s.optBundle === "string" ? s.optBundle : "";
   $("#optVersion").value = typeof s.optVersion === "string" ? s.optVersion : "";
   $("#optFileShare").checked = !!s.optFileShare;
-  $("#outName").value = typeof s.outName === "string" && s.outName ? s.outName : d.outName;
+  $("#outName").value = typeof s.outName === "string" && s.outName && s.outName !== "TikTok-slim.ipa" ? s.outName : d.outName;
   renderPresets();
   renderCategories();
   syncRuleCheckboxes();
