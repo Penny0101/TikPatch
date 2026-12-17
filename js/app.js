@@ -650,10 +650,25 @@ async function shareExported() {
     btn.disabled = false;
   }
 }
+function siteVersion() {
+  const el = document.querySelector("#tikpatch-version");
+  const m = el ? el.textContent.trim().match(/^v\d+(?:\.\d+)+$/) : null;
+  return m ? m[0] : "";
+}
+function versionedOutName(raw) {
+  let name = (raw || "").trim() || "TikTok-slim.ipa";
+  if (!/\.ipa$/i.test(name)) name += ".ipa";
+  const version = siteVersion();
+  if (!version) return name;
+  const ext = name.slice(-4);
+  let base = name.slice(0, -4).trim() || "TikTok-slim";
+  if (base.includes("_" + version) || base.includes("-" + version)) return base + ext;
+  base = base.replace(/[_-]v\d+(?:\.\d+)+$/i, "") || "TikTok-slim";
+  return base + "_" + version + ext;
+}
 async function doExport() {
   if (state.exporting || !state.ipaFile) return;
-  let outName = $("#outName").value.trim() || "TikTok-slim.ipa";
-  if (!/\.ipa$/i.test(outName)) outName += ".ipa";
+  const outName = versionedOutName($("#outName").value);
   clearExportResult();
   state.exporting = true;
   $("#exportBtn").disabled = true;
