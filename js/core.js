@@ -629,6 +629,10 @@ function isProtected(e) {
   if (state.execEntry && e.index === state.execEntry.index) return true;
   if (e.name.includes("TikTokCore.framework/") &&
       !/\/(SC_Info|_CodeSignature)\//.test(e.name)) return true;
+  if (["TikTokPhotoModeImpl", "IESPhoto", "TikTokMediaBox",
+       "AWEMediaDownloader", "TikTokPOIImage",
+       "TikTokEoyPhotoStackShaders"].some((n) => bundleHas(e.name, n)))
+    return true;
   if (e.name === state.appPath || e.name === "Payload/" || e.name === "Payload") return true;
   return false;
 }

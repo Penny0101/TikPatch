@@ -248,7 +248,6 @@ const TWEAK_CATALOG = {
     },
     {
       "blockHostContains": [
-        "oec-",
         "tiktokglobalshop",
         "shop.tiktok"
       ],
@@ -300,9 +299,6 @@ const TWEAK_CATALOG = {
       ]
     },
     {
-      "blockHostContains": [
-        "effectcdn"
-      ],
       "blockPaths": [
         "/api/app/effect_meta",
         "/api/effect/"
@@ -500,6 +496,10 @@ const TWEAK_CATALOG = {
   ],
   "neverBlock": {
     "hosts": [
+      "ibyteimg.com",
+      "byteimg.com",
+      "tiktokcdn.com",
+      "tiktokcdn-us.com",
       "api.tiktokv.com",
       "webcast.tiktokv.com",
       "webcast-va.tiktokv.com",
