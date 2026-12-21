@@ -4,11 +4,11 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
-<link rel="icon" href="favicon.ico?v=0.1.23" sizes="any" />
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png?v=0.1.23" />
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=0.1.23" />
+<link rel="icon" href="favicon.ico?v=0.1.24" sizes="any" />
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png?v=0.1.24" />
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=0.1.24" />
 <title>TikPatch</title>
-<link rel="stylesheet" href="css/style.css?v=0.1.23" />
+<link rel="stylesheet" href="css/style.css?v=0.1.24" />
 </head>
 <body>
 <main>
@@ -148,13 +148,20 @@
     <h2><span class="num">6</span>書き出す</h2>
     <div class="field"><label for="outName">出力ファイル名</label><input type="text" id="outName" value="TikPatch.ipa"></div>
     <button class="btn" id="exportBtn" type="button" disabled>軽量化IPAを書き出す</button>
-    <progress id="exportProgress" max="100" value="0"></progress>
+    <div class="progress-wrap" id="exportProgressWrap" hidden>
+      <div class="row"><span class="grow" id="exportProgressLabel">書き出し中…</span><b id="exportProgressPct">0%</b></div>
+      <progress id="exportProgress" max="100" value="0"></progress>
+    </div>
     <div id="log" aria-live="polite"></div>
     <div class="result" id="exportResult" hidden>
       <div class="fname" id="exportResultText"></div>
       <div class="row">
         <a class="btn" id="downloadBtn" download>ダウンロード</a>
         <button class="btn ghost" id="shareBtn" type="button">共有シートで保存</button>
+      </div>
+      <div class="progress-wrap" id="downloadProgressWrap" hidden>
+        <div class="row"><span class="grow" id="downloadProgressLabel">ダウンロード準備中…</span><b id="downloadProgressPct">0%</b></div>
+        <progress id="downloadProgress" max="100" value="0"></progress>
       </div>
       <p class="note save-help" id="exportResultNote" role="status"></p>
       <p class="note save-help">「ダウンロード」で保存。共有は大きいIPAで落ちる場合あり。</p>
@@ -169,10 +176,12 @@
   </div>
 </div>
 
-<script src="js/core.js?v=0.1.23"></script>
-<script src="js/tweak-catalog.js?v=0.1.23"></script>
-<script src="js/tweak-dylib.js?v=0.1.23"></script>
-<script src="js/app.js?v=0.1.23"></script>
-<div id="tikpatch-version" style="position:fixed;left:8px;bottom:8px;z-index:9999;font-size:11px;opacity:.55;pointer-events:none;font-family:monospace">v0.1.23</div>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="js/core.js?v=0.1.24"></script>
+<script src="js/tweak-catalog.js?v=0.1.24"></script>
+<script src="js/tweak-dylib.js?v=0.1.24"></script>
+<script src="js/app.js?v=0.1.24"></script>
+<div id="tikpatch-version" style="position:fixed;left:8px;bottom:8px;z-index:9999;font-size:11px;opacity:.55;pointer-events:none;font-family:monospace">v0.1.24</div>
 </body>
 </html>

@@ -1,4 +1,18 @@
 "use strict";
+let toastTimer = null;
+function showToast(message, isError) {
+  const el = $("#toast");
+  if (!el) return;
+  el.textContent = (isError ? "⚠ " : "✓ ") + message;
+  el.classList.toggle("error", !!isError);
+  el.hidden = false;
+  requestAnimationFrame(() => el.classList.add("show"));
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    el.classList.remove("show");
+    setTimeout(() => { el.hidden = true; }, 260);
+  }, isError ? 5000 : 3500);
+}
 /* ============ UI rendering ============ */
 const RISK_LABEL = { safe: "安全", mid: "中", high: "高" };
 function renderPresets() {
@@ -602,11 +616,81 @@ function logLine(msg) {
   el.scrollTop = el.scrollHeight;
 }
 let exportedBlob = null, exportedName = "", exportedUrl = null;
+let downloading = false, autoDownloadClick = false;
 function clearExportResult() {
   // revokeはしない（新しい書き出し時に旧URLを破棄する）
   exportedBlob = null; exportedName = "";
   const el = $("#exportResult");
   if (el) el.hidden = true;
+  const wrap = $("#downloadProgressWrap");
+  if (wrap) wrap.hidden = true;
+}
+async function downloadWithProgress(ev) {
+  if (autoDownloadClick || !exportedBlob) return;
+  ev.preventDefault();
+  if (downloading) return;
+  downloading = true;
+  const wrap = $("#downloadProgressWrap");
+  const bar = $("#downloadProgress");
+  const label = $("#downloadProgressLabel");
+  const pct = $("#downloadProgressPct");
+  const setDl = (value, text) => {
+    bar.value = value;
+    pct.textContent = value + "%";
+    if (text) label.textContent = text;
+  };
+  wrap.hidden = false;
+  setDl(0, "ダウンロード準備中…");
+  try {
+    if (typeof window.showSaveFilePicker === "function") {
+      try {
+        const handle = await window.showSaveFilePicker({
+          suggestedName: exportedName,
+          types: [{ description: "IPA", accept: { "application/octet-stream": [".ipa"] } }],
+        });
+        const writable = await handle.createWritable();
+        const total = exportedBlob.size;
+        let done = 0;
+        const CHUNK = 8 * 1024 * 1024;
+        for (let offset = 0; offset < total; offset += CHUNK) {
+          const part = exportedBlob.slice(offset, Math.min(total, offset + CHUNK));
+          await writable.write(part);
+          done += part.size;
+          setDl(Math.min(99, Math.floor((done / total) * 100)), "保存中… " + fmtMB(done) + " / " + fmtMB(total));
+        }
+        await writable.close();
+        setDl(100, "保存完了");
+        $("#exportResultNote").textContent = "保存が完了しました。";
+        showToast("保存が完了しました");
+        return;
+      } catch (e) {
+        if (e && e.name === "AbortError") { wrap.hidden = true; return; }
+      }
+    }
+    const total = exportedBlob.size;
+    let done = 0;
+    const CHUNK = 8 * 1024 * 1024;
+    for (let offset = 0; offset < total; offset += CHUNK) {
+      const part = exportedBlob.slice(offset, Math.min(total, offset + CHUNK));
+      await part.arrayBuffer();
+      done += part.size;
+      setDl(Math.min(99, Math.floor((done / total) * 100)),
+        "ダウンロード準備中… " + fmtMB(done) + " / " + fmtMB(total));
+      await new Promise((r) => setTimeout(r, 0));
+    }
+    setDl(100, "ダウンロード開始");
+    autoDownloadClick = true;
+    try { $("#downloadBtn").click(); } finally { autoDownloadClick = false; }
+    $("#exportResultNote").textContent =
+      "ダウンロードを開始しました。保存の進捗はブラウザ側で確認してください。";
+    showToast("ダウンロードを開始しました");
+  } catch (e) {
+    setDl(0, "ダウンロードエラー");
+    $("#exportResultNote").textContent = "ダウンロードに失敗しました。もう一度押してください。";
+    showToast("ダウンロードに失敗しました", true);
+  } finally {
+    downloading = false;
+  }
 }
 function showExportResult(blob, name) {
   clearExportResult();
@@ -623,7 +707,9 @@ function showExportResult(blob, name) {
   $("#exportResult").scrollIntoView({ block: "nearest" });
   // 書き出し完了で自動ダウンロード（同一ページの a[download] をクリック）。
   // iOS Safariでも効くよう遅延なしで即時クリック。失敗してもボタンは残る。
+  autoDownloadClick = true;
   try { dl.click(); } catch (e) { /* 手動ボタンで保存可 */ }
+  autoDownloadClick = false;
 }
 let sharing = false;
 async function shareExported() {
@@ -675,8 +761,16 @@ async function doExport() {
   $("#exportBtn").disabled = true;
   $("#exportBtn2").disabled = true;
   const prog = $("#exportProgress");
-  prog.classList.add("show");
-  prog.value = 0;
+  const progWrap = $("#exportProgressWrap");
+  const progLabel = $("#exportProgressLabel");
+  const progPct = $("#exportProgressPct");
+  const setProg = (pct, label) => {
+    prog.value = pct;
+    progPct.textContent = pct + "%";
+    if (label) progLabel.textContent = label;
+  };
+  progWrap.hidden = false;
+  setProg(0, "準備中…");
   $("#log").textContent = "";
   try {
     logLine("書き出し開始: " + outName);
@@ -860,9 +954,14 @@ async function doExport() {
       parts.push(chunk);
       written += len;
       offset += len;
-      if (totalBytes > 0) prog.value = Math.min(99, Math.floor((written / totalBytes) * 100));
+      if (totalBytes > 0) setProg(Math.min(99, Math.floor((written / totalBytes) * 100)), "書き出し中…");
     };
+    let sinceYield = 0;
     for (const o of out) {
+      if (++sinceYield >= 128) {
+        sinceYield = 0;
+        await new Promise((r) => setTimeout(r, 0));
+      }
       o.offset = offset;
       await write(localHeader(o));
       if (o.rawEntry) {
@@ -880,12 +979,15 @@ async function doExport() {
       await write(ch);
     }
     for (const rec of endRecords(out.length, cdSize, cdOffset)) await write(rec);
-    prog.value = 100;
+    setProg(100, "書き出し完了");
     const blob = new Blob(parts, { type: "application/octet-stream" });
     showExportResult(blob, outName);
     logLine("完了: " + fmtMB(offset) + "（元 " + fmtMB(state.ipaFile.size) + "）。未署名。");
+    showToast("書き出しが完了しました");
   } catch (e) {
+    setProg(0, "書き出しエラー");
     logLine("エラー: " + (e && e.message ? e.message : e));
+    showToast("書き出しに失敗しました", true);
   } finally {
     state.exporting = false;
     $("#exportBtn").disabled = !state.ipaFile;
@@ -986,7 +1088,7 @@ function applySettings(raw) {
   updateSizes();
 }
 let settingsDialogMode = "export";
-function openSettingsDialog(mode, text, note, status) {
+function openSettingsDialog(mode, text, note, status, statusKind) {
   settingsDialogMode = mode;
   const dialog = $("#settingsDialog");
   $("#settingsDialogTitle").textContent =
@@ -994,7 +1096,9 @@ function openSettingsDialog(mode, text, note, status) {
   $("#settingsDialogNote").textContent = note;
   $("#settingsJsonText").value = text;
   $("#settingsJsonText").readOnly = mode === "export";
-  $("#settingsDialogStatus").textContent = status || "";
+  const statusEl = $("#settingsDialogStatus");
+  statusEl.textContent = status ? ((statusKind === "error" ? "⚠ " : "✓ ") + status) : "";
+  statusEl.className = "note" + (statusKind ? " " + statusKind : "");
   $("#settingsDialogApply").hidden = mode === "export";
   if (typeof dialog.showModal === "function") {
     if (!dialog.open) dialog.showModal();
@@ -1011,13 +1115,15 @@ function closeSettingsDialog() {
 async function exportSettings() {
   const text = JSON.stringify(collectSettings(), null, 2);
   let status = "コピーできませんでした。下のJSONを手動でコピーしてください。";
+  let statusKind = "error";
   try {
     await navigator.clipboard.writeText(text);
     status = "現在のパッチ設定をJSONでコピーしました。";
+    statusKind = "ok";
   } catch (e) {}
   openSettingsDialog("export", text,
     "現在のパッチ設定すべてです。共有する場合はこのJSONを渡してください。",
-    status);
+    status, statusKind);
 }
 function importSettings() {
   openSettingsDialog("import", "",
@@ -1029,7 +1135,8 @@ function applyImportedSettings() {
   try {
     parsed = JSON.parse($("#settingsJsonText").value);
   } catch (e) {
-    status.textContent = "JSONとして読み取れません。設定は変更していません。";
+    status.textContent = "⚠ JSONとして読み取れません。設定は変更していません。";
+    status.className = "note error";
     return;
   }
   const known = ["preset", "selected", "keepLangs", "customPatterns",
@@ -1038,12 +1145,14 @@ function applyImportedSettings() {
     "outName"];
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed) ||
       !known.some((key) => Object.prototype.hasOwnProperty.call(parsed, key))) {
-    status.textContent = "パッチ設定のJSONではありません。設定は変更していません。";
+    status.textContent = "⚠ パッチ設定のJSONではありません。設定は変更していません。";
+    status.className = "note error";
     return;
   }
   applySettings(parsed);
   saveSettings();
   closeSettingsDialog();
+  showToast("設定をインポートしました");
 }
 function resetSettings() {
   suppressSettingsSave = true;
@@ -1052,6 +1161,7 @@ function resetSettings() {
   // Keep suppression until this click finishes bubbling, so the
   // document-level autosave does not immediately re-save.
   setTimeout(() => { suppressSettingsSave = false; }, 0);
+  showToast("初期値に戻しました");
 }
 
 /* ============ init ============ */
@@ -1084,6 +1194,12 @@ function resetSettings() {
     showTweakResult(tweakConfigBytes(), "TikTokLiteTweak.json", "application/json"));
   $("#tweakShareBtn").addEventListener("click", shareTweakExport);
   $("#shareBtn").addEventListener("click", shareExported);
+  $("#downloadBtn").addEventListener("click", downloadWithProgress);
+  $("#toast").addEventListener("click", () => {
+    const el = $("#toast");
+    el.classList.remove("show");
+    setTimeout(() => { el.hidden = true; }, 260);
+  });
   $("#exportBtn").addEventListener("click", doExport);
   $("#exportBtn2").addEventListener("click", doExport);
 })();
