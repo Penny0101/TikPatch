@@ -985,6 +985,66 @@ function applySettings(raw) {
   updateTweakPreview();
   updateSizes();
 }
+let settingsDialogMode = "export";
+function openSettingsDialog(mode, text, note, status) {
+  settingsDialogMode = mode;
+  const dialog = $("#settingsDialog");
+  $("#settingsDialogTitle").textContent =
+    mode === "export" ? "設定をエクスポート" : "設定をインポート";
+  $("#settingsDialogNote").textContent = note;
+  $("#settingsJsonText").value = text;
+  $("#settingsJsonText").readOnly = mode === "export";
+  $("#settingsDialogStatus").textContent = status || "";
+  $("#settingsDialogApply").hidden = mode === "export";
+  if (typeof dialog.showModal === "function") {
+    if (!dialog.open) dialog.showModal();
+  } else {
+    dialog.setAttribute("open", "");
+  }
+  if (mode === "import") $("#settingsJsonText").focus();
+}
+function closeSettingsDialog() {
+  const dialog = $("#settingsDialog");
+  if (typeof dialog.close === "function" && dialog.open) dialog.close();
+  else dialog.removeAttribute("open");
+}
+async function exportSettings() {
+  const text = JSON.stringify(collectSettings(), null, 2);
+  let status = "コピーできませんでした。下のJSONを手動でコピーしてください。";
+  try {
+    await navigator.clipboard.writeText(text);
+    status = "現在のパッチ設定をJSONでコピーしました。";
+  } catch (e) {}
+  openSettingsDialog("export", text,
+    "現在のパッチ設定すべてです。共有する場合はこのJSONを渡してください。",
+    status);
+}
+function importSettings() {
+  openSettingsDialog("import", "",
+    "共有された設定JSONを貼り付けて「適用する」を押してください。", "");
+}
+function applyImportedSettings() {
+  const status = $("#settingsDialogStatus");
+  let parsed;
+  try {
+    parsed = JSON.parse($("#settingsJsonText").value);
+  } catch (e) {
+    status.textContent = "JSONとして読み取れません。設定は変更していません。";
+    return;
+  }
+  const known = ["preset", "selected", "keepLangs", "customPatterns",
+    "customDeletedNames", "tweakSelected", "tweakPatch", "ellekitOn",
+    "ellekitUrl", "optName", "optBundle", "optVersion", "optFileShare",
+    "outName"];
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed) ||
+      !known.some((key) => Object.prototype.hasOwnProperty.call(parsed, key))) {
+    status.textContent = "パッチ設定のJSONではありません。設定は変更していません。";
+    return;
+  }
+  applySettings(parsed);
+  saveSettings();
+  closeSettingsDialog();
+}
 function resetSettings() {
   suppressSettingsSave = true;
   try { localStorage.removeItem(SETTINGS_KEY); } catch (e) {}
@@ -1005,6 +1065,10 @@ function resetSettings() {
   document.addEventListener("input", saveSettings);
   document.addEventListener("click", saveSettings);
   $("#resetSettingsBtn").addEventListener("click", resetSettings);
+  $("#exportSettingsBtn").addEventListener("click", exportSettings);
+  $("#importSettingsBtn").addEventListener("click", importSettings);
+  $("#settingsDialogClose").addEventListener("click", closeSettingsDialog);
+  $("#settingsDialogApply").addEventListener("click", applyImportedSettings);
   setupDrop($("#ipaDrop"), $("#ipaInput"), async (files) => {
     try { await loadIpa(files[0]); }
     catch (e) { showWarn($("#ipaError"), "読み込み失敗: " + e.message); }

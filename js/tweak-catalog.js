@@ -38,7 +38,6 @@ const TWEAK_CATALOG = {
       "name": "AppLog送信（/service/2/app_log）",
       "presets": [
         "safe",
-        "focus",
         "max"
       ]
     },
@@ -57,7 +56,6 @@ const TWEAK_CATALOG = {
       "name": "Analytics（analytics.tiktok.com等）",
       "presets": [
         "safe",
-        "focus",
         "max"
       ]
     },
@@ -73,7 +71,6 @@ const TWEAK_CATALOG = {
       "name": "ログ設定取得（/service/2/log_settings）",
       "presets": [
         "safe",
-        "focus",
         "max"
       ]
     },
@@ -96,7 +93,6 @@ const TWEAK_CATALOG = {
       "name": "計測送信（monitor/collect）",
       "presets": [
         "safe",
-        "focus",
         "max"
       ]
     },
@@ -108,6 +104,7 @@ const TWEAK_CATALOG = {
       "id": "net_httpdns",
       "name": "HTTPDNS（IP直打ち/q）",
       "presets": [
+        "focus",
         "max"
       ],
       "unverified": true

@@ -4,11 +4,11 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
-<link rel="icon" href="favicon.ico?v=0.1.21" sizes="any" />
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png?v=0.1.21" />
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=0.1.21" />
+<link rel="icon" href="favicon.ico?v=0.1.22" sizes="any" />
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png?v=0.1.22" />
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=0.1.22" />
 <title>TikPatch</title>
-<link rel="stylesheet" href="css/style.css?v=0.1.21" />
+<link rel="stylesheet" href="css/style.css?v=0.1.22" />
 </head>
 <body>
 <main>
@@ -16,7 +16,19 @@
   <div class="row" style="margin:4px 0 10px">
     <span class="note grow">パッチ設定は自動保存（再読み込み後も同じ設定）</span>
     <button class="btn ghost" id="resetSettingsBtn" type="button">初期値に戻す</button>
+    <button class="btn ghost" id="exportSettingsBtn" type="button">エクスポート</button>
+    <button class="btn ghost" id="importSettingsBtn" type="button">インポート</button>
   </div>
+  <dialog id="settingsDialog" aria-labelledby="settingsDialogTitle">
+    <h2 id="settingsDialogTitle">設定JSON</h2>
+    <p class="note" id="settingsDialogNote"></p>
+    <textarea id="settingsJsonText" aria-label="設定JSON" spellcheck="false"></textarea>
+    <p class="note" id="settingsDialogStatus" role="status"></p>
+    <div class="row" style="justify-content:flex-end">
+      <button class="btn ghost" id="settingsDialogClose" type="button">閉じる</button>
+      <button class="btn" id="settingsDialogApply" type="button">適用する</button>
+    </div>
+  </dialog>
 
   <section class="card" aria-label="IPA選択">
     <h2><span class="num">1</span>IPAを選ぶ</h2>
@@ -157,10 +169,10 @@
   </div>
 </div>
 
-<script src="js/core.js?v=0.1.21"></script>
-<script src="js/tweak-catalog.js?v=0.1.21"></script>
-<script src="js/tweak-dylib.js?v=0.1.21"></script>
-<script src="js/app.js?v=0.1.21"></script>
-<div id="tikpatch-version" style="position:fixed;left:8px;bottom:8px;z-index:9999;font-size:11px;opacity:.55;pointer-events:none;font-family:monospace">v0.1.21</div>
+<script src="js/core.js?v=0.1.22"></script>
+<script src="js/tweak-catalog.js?v=0.1.22"></script>
+<script src="js/tweak-dylib.js?v=0.1.22"></script>
+<script src="js/app.js?v=0.1.22"></script>
+<div id="tikpatch-version" style="position:fixed;left:8px;bottom:8px;z-index:9999;font-size:11px;opacity:.55;pointer-events:none;font-family:monospace">v0.1.22</div>
 </body>
 </html>
