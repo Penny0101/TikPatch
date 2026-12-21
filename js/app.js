@@ -1174,7 +1174,17 @@ function resetSettings() {
   document.addEventListener("change", saveSettings);
   document.addEventListener("input", saveSettings);
   document.addEventListener("click", saveSettings);
-  $("#resetSettingsBtn").addEventListener("click", resetSettings);
+  $("#resetSettingsBtn").addEventListener("click", () => {
+    const d = $("#resetConfirmDialog");
+    if (d && typeof d.showModal === "function") d.showModal();
+    else resetSettings();
+  });
+  $("#resetConfirmNo").addEventListener("click", () =>
+    $("#resetConfirmDialog").close());
+  $("#resetConfirmYes").addEventListener("click", () => {
+    $("#resetConfirmDialog").close();
+    resetSettings();
+  });
   $("#exportSettingsBtn").addEventListener("click", exportSettings);
   $("#importSettingsBtn").addEventListener("click", importSettings);
   $("#settingsDialogClose").addEventListener("click", closeSettingsDialog);
