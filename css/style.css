@@ -15,7 +15,7 @@
     }
   }
   *{box-sizing:border-box}
-  html{-webkit-text-size-adjust:100%}
+  html{-webkit-text-size-adjust:100%;touch-action:manipulation}
   body{margin:0;background:var(--bg);color:var(--ink);
     font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP","Yu Gothic UI",sans-serif;
     line-height:1.55;font-size:15px;
@@ -78,9 +78,9 @@
   .langs label{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);
     border-radius:999px;padding:7px 12px;cursor:pointer;min-height:38px;font-size:13.5px}
   .langs input{width:17px;height:17px;accent-color:var(--accent)}
-  input[type=text],textarea{width:100%;font:inherit;color:var(--ink);background:var(--input-bg);
+  input[type=text],textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--input-bg);
     border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:42px}
-  textarea{min-height:84px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
+  textarea{min-height:84px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:16px}
   .field{margin:10px 0}
   .field label{display:block;font-size:13px;color:var(--sub);margin-bottom:4px;font-weight:600}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
