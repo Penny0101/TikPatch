@@ -179,7 +179,7 @@ function updateSizes() {
   for (const r of ALL_RULES) if (r.transform && state.selected.has(r.id)) saved += ruleStats(r).comp;
   const orig = state.ipaFile.size;
   const injectSize = state.inject.reduce((a, x) => a + x.bytes.length, 0) +
-    (state.tweakSelected.size ? TWEAK_DYLIB_SIZE + TWEAK_CORE_DYLIB_SIZE + TWEAK_THEME_DYLIB_SIZE + tweakConfigBytes().length : 0);
+    (state.tweakSelected.size ? TWEAK_DYLIB_SIZE + TWEAK_CORE_DYLIB_SIZE + tweakConfigBytes().length : 0);
   const est = Math.max(orig - saved + injectSize, 0);
   const pct = orig ? (saved / orig) * 100 : 0;
   $("#sumText").innerHTML = "<b>-" + fmtMB(saved) + "</b>（" + deleted.size + "件" +
@@ -845,8 +845,6 @@ async function doExport() {
         loadPath: "@rpath/TikTokLiteTweakCore.dylib" });
       inject.push({ name: "TikTokLiteTweak.dylib", bytes: decodeTweakDylib(),
         loadPath: "@rpath/TikTokLiteTweak.dylib" });
-      inject.push({ name: "TikTokLiteTweakTheme.dylib", bytes: decodeTweakThemeDylib(),
-        loadPath: "@rpath/TikTokLiteTweakTheme.dylib" });
     }
     // Dedupe the injection list itself by name.
     {
