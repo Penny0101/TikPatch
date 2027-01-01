@@ -1009,123 +1009,219 @@ const TWEAK_CATALOG = {
         {
           "class": "TTKABTest",
           "selector": "feedSceneMusicAnimDowngrade",
+          "sub": "render_always_music",
           "value": true
         },
         {
           "class": "ABTestCodeGen",
           "selector": "feedSceneMusicAnimDowngrade",
+          "sub": "render_always_music",
           "value": true
         },
         {
           "class": "TTKABTest",
           "selector": "feedSceneGradientDowngrade",
+          "sub": "render_always_gradient",
           "value": true
         },
         {
           "class": "ABTestCodeGen",
           "selector": "feedSceneGradientDowngrade",
-          "value": true
-        },
-        {
-          "class": "TTKABTest",
-          "selector": "feedSceneLoadingFpsDowngrade",
-          "value": true
-        },
-        {
-          "class": "ABTestCodeGen",
-          "selector": "feedSceneLoadingFpsDowngrade",
-          "value": true
-        },
-        {
-          "class": "TTKABTest",
-          "selector": "feedSceneFavoriteAnimationDowngrade",
-          "value": true
-        },
-        {
-          "class": "ABTestCodeGen",
-          "selector": "feedSceneFavoriteAnimationDowngrade",
-          "value": true
-        },
-        {
-          "class": "TTKABTest",
-          "selector": "feedSceneShareBubbleDowngrade",
-          "value": true
-        },
-        {
-          "class": "ABTestCodeGen",
-          "selector": "feedSceneShareBubbleDowngrade",
-          "value": true
-        },
-        {
-          "class": "TTKABTest",
-          "selector": "feedSceneProgressThumbnailDowngrade",
-          "value": true
-        },
-        {
-          "class": "ABTestCodeGen",
-          "selector": "feedSceneProgressThumbnailDowngrade",
-          "value": true
-        },
-        {
-          "class": "TTKABTest",
-          "selector": "feedSceneProgressTimestampDowngrade",
-          "value": true
-        },
-        {
-          "class": "ABTestCodeGen",
-          "selector": "feedSceneProgressTimestampDowngrade",
-          "value": true
-        },
-        {
-          "class": "TTKABTest",
-          "selector": "feedSceneSpeedLockAnimationDowngrade",
-          "value": true
-        },
-        {
-          "class": "ABTestCodeGen",
-          "selector": "feedSceneSpeedLockAnimationDowngrade",
+          "sub": "render_always_gradient",
           "value": true
         },
         {
           "class": "TTKABTest",
           "selector": "feedSceneClearModeDowngrade",
+          "sub": "render_always_clear_mode",
           "value": true
         },
         {
           "class": "ABTestCodeGen",
           "selector": "feedSceneClearModeDowngrade",
+          "sub": "render_always_clear_mode",
           "value": true
         },
         {
           "class": "TTKABTest",
-          "selector": "perfCLACaptionDowngrade",
+          "selector": "feedSceneProgressThumbnailDowngrade",
+          "sub": "render_always_progress_thumbnail",
           "value": true
         },
         {
           "class": "ABTestCodeGen",
-          "selector": "perfCLACaptionDowngrade",
+          "selector": "feedSceneProgressThumbnailDowngrade",
+          "sub": "render_always_progress_thumbnail",
+          "value": true
+        },
+        {
+          "class": "TTKABTest",
+          "selector": "feedSceneProgressTimestampDowngrade",
+          "sub": "render_always_progress_timestamp",
+          "value": true
+        },
+        {
+          "class": "ABTestCodeGen",
+          "selector": "feedSceneProgressTimestampDowngrade",
+          "sub": "render_always_progress_timestamp",
           "value": true
         },
         {
           "class": "TTKABTest",
           "selector": "enableBlurPlaceholder",
+          "sub": "render_always_blur_placeholder",
           "value": false
         },
         {
           "class": "ABTestCodeGen",
           "selector": "enableBlurPlaceholder",
+          "sub": "render_always_blur_placeholder",
           "value": false
         }
       ],
       "cat": "render",
       "danger": "low",
-      "desc": "公式の描画ダウングレードスイッチ（feedScene*Downgrade 9件＋字幕perfCLACaptionDowngrade）をYES、ぼかしプレースホルダ（enableBlurPlaceholder）をNOにして、音楽アニメーション・グラデーション・ローディングFPS・進捗サムネイル等の描画を公式の簡略化経路で軽くする。アニメーションや見た目が簡略化される。サーバー設定ですでに有効な場合は変化なし",
+      "desc": "公式の描画ダウングレードスイッチで、音楽アニメーション・グラデーション・クリアモード・進捗バー等の常時描画を簡略化し、ぼかしプレースホルダを無効にする。チェックすると個別スイッチを選べる。見た目が簡略化される。サーバー設定ですでに有効な場合は変化なし",
       "evidence": "48.1.0フィード描画解析でTTKABTest/ABTestCodeGen両クラスにfeedScene*Downgrade 9件（xref2〜8）・perfCLACaptionDowngrade（xref2）・enableBlurPlaceholder（xref5）のBool getter実在、参照箇所確認済み。AB実効値は未確認。実機未確認",
-      "id": "render_downgrade",
-      "name": "描画ダウングレード（公式スイッチ）",
+      "id": "render_always",
+      "name": "常時描画を軽量化",
       "presets": [
         "focus",
         "max"
+      ],
+      "subItems": [
+        {
+          "id": "render_always_music",
+          "name": "音楽まわりアニメーション",
+          "selector": "feedSceneMusicAnimDowngrade"
+        },
+        {
+          "id": "render_always_gradient",
+          "name": "グラデーション",
+          "selector": "feedSceneGradientDowngrade"
+        },
+        {
+          "id": "render_always_clear_mode",
+          "name": "クリアモード",
+          "selector": "feedSceneClearModeDowngrade"
+        },
+        {
+          "id": "render_always_progress_thumbnail",
+          "name": "進捗バーサムネイル",
+          "selector": "feedSceneProgressThumbnailDowngrade"
+        },
+        {
+          "id": "render_always_progress_timestamp",
+          "name": "進捗タイムスタンプ",
+          "selector": "feedSceneProgressTimestampDowngrade"
+        },
+        {
+          "id": "render_always_blur_placeholder",
+          "name": "ぼかしプレースホルダ無効",
+          "selector": "enableBlurPlaceholder"
+        }
+      ],
+      "unverified": true
+    },
+    {
+      "appdiff": [
+        {
+          "class": "TTKABTest",
+          "selector": "feedSceneLoadingFpsDowngrade",
+          "sub": "render_action_loading_fps",
+          "value": true
+        },
+        {
+          "class": "ABTestCodeGen",
+          "selector": "feedSceneLoadingFpsDowngrade",
+          "sub": "render_action_loading_fps",
+          "value": true
+        },
+        {
+          "class": "TTKABTest",
+          "selector": "feedSceneFavoriteAnimationDowngrade",
+          "sub": "render_action_favorite",
+          "value": true
+        },
+        {
+          "class": "ABTestCodeGen",
+          "selector": "feedSceneFavoriteAnimationDowngrade",
+          "sub": "render_action_favorite",
+          "value": true
+        },
+        {
+          "class": "TTKABTest",
+          "selector": "feedSceneShareBubbleDowngrade",
+          "sub": "render_action_share_bubble",
+          "value": true
+        },
+        {
+          "class": "ABTestCodeGen",
+          "selector": "feedSceneShareBubbleDowngrade",
+          "sub": "render_action_share_bubble",
+          "value": true
+        },
+        {
+          "class": "TTKABTest",
+          "selector": "feedSceneSpeedLockAnimationDowngrade",
+          "sub": "render_action_speed_lock",
+          "value": true
+        },
+        {
+          "class": "ABTestCodeGen",
+          "selector": "feedSceneSpeedLockAnimationDowngrade",
+          "sub": "render_action_speed_lock",
+          "value": true
+        },
+        {
+          "class": "TTKABTest",
+          "selector": "perfCLACaptionDowngrade",
+          "sub": "render_action_caption",
+          "value": true
+        },
+        {
+          "class": "ABTestCodeGen",
+          "selector": "perfCLACaptionDowngrade",
+          "sub": "render_action_caption",
+          "value": true
+        }
+      ],
+      "cat": "render",
+      "danger": "low",
+      "desc": "公式の描画ダウングレードスイッチで、ローディングFPS・お気に入り／速度ロックアニメーション・シェア吹き出し・自動字幕を簡略化する。チェックすると個別スイッチを選べる。アニメーションが簡略化される。サーバー設定ですでに有効な場合は変化なし",
+      "evidence": "48.1.0フィード描画解析でTTKABTest/ABTestCodeGen両クラスにfeedScene*Downgrade 9件（xref2〜8）・perfCLACaptionDowngrade（xref2）・enableBlurPlaceholder（xref5）のBool getter実在、参照箇所確認済み。AB実効値は未確認。実機未確認",
+      "id": "render_action",
+      "name": "操作時アニメーション軽量化",
+      "presets": [
+        "focus",
+        "max"
+      ],
+      "subItems": [
+        {
+          "id": "render_action_loading_fps",
+          "name": "ローディングFPS",
+          "selector": "feedSceneLoadingFpsDowngrade"
+        },
+        {
+          "id": "render_action_favorite",
+          "name": "お気に入りアニメーション",
+          "selector": "feedSceneFavoriteAnimationDowngrade"
+        },
+        {
+          "id": "render_action_share_bubble",
+          "name": "シェア吹き出し",
+          "selector": "feedSceneShareBubbleDowngrade"
+        },
+        {
+          "id": "render_action_speed_lock",
+          "name": "速度ロックアニメーション",
+          "selector": "feedSceneSpeedLockAnimationDowngrade"
+        },
+        {
+          "id": "render_action_caption",
+          "name": "自動字幕",
+          "selector": "perfCLACaptionDowngrade"
+        }
       ],
       "unverified": true
     },

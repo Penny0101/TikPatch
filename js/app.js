@@ -37,6 +37,7 @@ function applyPreset(id) {
   if (tweakPreset) {
     state.tweakSelected = new Set(TWEAK_CATALOG.items
       .filter((i) => (i.presets || []).includes(tweakPreset)).map((i) => i.id));
+    state.tweakSubSelected = new Set(allTweakSubIds());
     syncTweakCheckboxes();
     updateTweakPreview();
   }
@@ -335,6 +336,91 @@ function setupDrop(dropEl, inputEl, handler) {
 
 const DANGER_LABEL = { low: "低", medium: "中", high: "高" };
 const DANGER_CLASS = { low: "safe", medium: "mid", high: "high" };
+/* ============ tweak sub-switches (individual toggles) ============ */
+function allTweakSubIds() {
+  const ids = [];
+  for (const item of TWEAK_CATALOG.items)
+    for (const sub of item.subItems || []) ids.push(sub.id);
+  return ids;
+}
+function tweakSubEnabled(subId) {
+  if (!state.tweakSubSelected) state.tweakSubSelected = new Set(allTweakSubIds());
+  return state.tweakSubSelected.has(subId);
+}
+function updateSubDropdownLabel(item) {
+  const el = document.querySelector('[data-sub-toggle="' + item.id + '"] .sub-dd-label');
+  if (!el) return;
+  const subs = item.subItems || [];
+  const on = subs.filter((sub) => tweakSubEnabled(sub.id)).length;
+  el.textContent = "個別設定（" + on + "/" + subs.length + " ON）";
+}
+function buildSubDropdown(item) {
+  const wrap = document.createElement("div");
+  wrap.className = "sub-dd";
+  wrap.dataset.subWrap = item.id;
+  wrap.hidden = !state.tweakSelected.has(item.id);
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.className = "sub-dd-toggle";
+  toggle.dataset.subToggle = item.id;
+  toggle.setAttribute("aria-expanded", "false");
+  toggle.innerHTML = '<span class="sub-dd-label"></span><span class="chev">▾</span>';
+  const panel = document.createElement("div");
+  panel.className = "sub-dd-panel";
+  panel.hidden = true;
+  toggle.addEventListener("click", () => {
+    panel.hidden = !panel.hidden;
+    toggle.setAttribute("aria-expanded", panel.hidden ? "false" : "true");
+    wrap.classList.toggle("open", !panel.hidden);
+  });
+  const actions = document.createElement("div");
+  actions.className = "sub-dd-actions";
+  for (const [label, on] of [["全選択", true], ["全選択解除", false]]) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "btn ghost sub-dd-btn";
+    b.textContent = label;
+    b.addEventListener("click", () => {
+      if (!state.tweakSubSelected) state.tweakSubSelected = new Set(allTweakSubIds());
+      for (const sub of item.subItems || []) {
+        if (on) state.tweakSubSelected.add(sub.id);
+        else state.tweakSubSelected.delete(sub.id);
+      }
+      syncTweakCheckboxes();
+      markCustom();
+      updateTweakPreview();
+      updateSizes();
+    });
+    actions.appendChild(b);
+  }
+  panel.appendChild(actions);
+  for (const sub of item.subItems || []) {
+    const lab = document.createElement("label");
+    lab.className = "sub-item";
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.dataset.tweakSub = sub.id;
+    cb.checked = tweakSubEnabled(sub.id);
+    cb.addEventListener("change", () => {
+      if (!state.tweakSubSelected) state.tweakSubSelected = new Set(allTweakSubIds());
+      if (cb.checked) state.tweakSubSelected.add(sub.id);
+      else state.tweakSubSelected.delete(sub.id);
+      updateSubDropdownLabel(item);
+      markCustom();
+      updateTweakPreview();
+      updateSizes();
+    });
+    const main = document.createElement("span");
+    main.className = "main";
+    main.innerHTML = '<span class="name">' + esc(sub.name) + "</span>" +
+      '<span class="desc">' + esc(sub.selector || "") + "</span>";
+    lab.appendChild(cb); lab.appendChild(main);
+    panel.appendChild(lab);
+  }
+  wrap.appendChild(toggle);
+  wrap.appendChild(panel);
+  return wrap;
+}
 function renderTweakCatalog() {
   const wrap = $("#tweakCategories");
   wrap.innerHTML = "";
@@ -354,8 +440,10 @@ function renderTweakCatalog() {
       cb.type = "checkbox";
       cb.dataset.tweak = item.id;
       cb.checked = state.tweakSelected.has(item.id);
+      const subWrap = (item.subItems && item.subItems.length) ? buildSubDropdown(item) : null;
       cb.addEventListener("change", () => {
         if (cb.checked) state.tweakSelected.add(item.id); else state.tweakSelected.delete(item.id);
+        if (subWrap) subWrap.hidden = !cb.checked;
         markCustom();
         updateTweakPreview();
         updateSizes();
@@ -368,6 +456,7 @@ function renderTweakCatalog() {
         '<span class="desc">' + esc(item.desc || "") + "</span>";
       lab.appendChild(cb); lab.appendChild(main);
       body.appendChild(lab);
+      if (subWrap) { body.appendChild(subWrap); updateSubDropdownLabel(item); }
     }
     det.appendChild(body);
     wrap.appendChild(det);
@@ -390,6 +479,14 @@ function syncTweakCheckboxes() {
   document.querySelectorAll("input[data-tweak]").forEach((cb) => {
     cb.checked = state.tweakSelected.has(cb.dataset.tweak);
   });
+  document.querySelectorAll("input[data-tweak-sub]").forEach((cb) => {
+    cb.checked = tweakSubEnabled(cb.dataset.tweakSub);
+  });
+  document.querySelectorAll("[data-sub-wrap]").forEach((wrap) => {
+    wrap.hidden = !state.tweakSelected.has(wrap.dataset.subWrap);
+  });
+  for (const item of TWEAK_CATALOG.items)
+    if (item.subItems && item.subItems.length) updateSubDropdownLabel(item);
 }
 function buildTweakConfig() {
   const cfg = { version: 1, log: true, items: [], blockHosts: [], blockHostContains: [],
@@ -399,6 +496,8 @@ function buildTweakConfig() {
   for (const item of TWEAK_CATALOG.items) {
     if (!state.tweakSelected.has(item.id)) continue;
     cfg.items.push(item.id);
+    for (const sub of item.subItems || [])
+      if (tweakSubEnabled(sub.id)) cfg.items.push(sub.id);
     for (const field of ["blockHosts", "blockHostContains", "blockPaths"]) {
       for (const v of item[field] || []) {
         if (!seen[field].has(v)) { seen[field].add(v); cfg[field].push(v); }
@@ -961,6 +1060,7 @@ function defaultSettings() {
     customDeletedNames: [],
     tweakSelected: TWEAK_CATALOG.items
       .filter((i) => (i.presets || []).includes("focus")).map((i) => i.id),
+    tweakSubSelected: allTweakSubIds(),
     ellekitOn: false,
     ellekitUrl: "",
     optName: "", optBundle: "", optVersion: "", optFileShare: false,
@@ -975,6 +1075,7 @@ function collectSettings() {
     customPatterns: $("#customPatterns").value,
     customDeletedNames: [...state.customDeletedNames],
     tweakSelected: [...state.tweakSelected],
+    tweakSubSelected: [...(state.tweakSubSelected || new Set(allTweakSubIds()))],
     ellekitOn: $("#ellekitOn").checked,
     ellekitUrl: $("#ellekitUrl").value,
     optName: $("#optName").value,
@@ -1014,8 +1115,18 @@ function applySettings(raw) {
   state.customDeleted = new Set(state.entries
     .filter((e) => state.customDeletedNames.has(e.name) && !isProtected(e))
     .map((e) => e.index));
-  state.tweakSelected = new Set((Array.isArray(s.tweakSelected) ? s.tweakSelected : d.tweakSelected)
-    .filter((id) => tweakIds.has(id)));
+  const rawTweakSelected = Array.isArray(s.tweakSelected) ? s.tweakSelected : d.tweakSelected;
+  state.tweakSelected = new Set(rawTweakSelected.filter((id) => tweakIds.has(id)));
+  const subIds = new Set(allTweakSubIds());
+  state.tweakSubSelected = new Set((Array.isArray(s.tweakSubSelected)
+    ? s.tweakSubSelected : d.tweakSubSelected).filter((id) => subIds.has(id)));
+  // Migrate the old single render_downgrade item: both new items ON, all
+  // individual switches ON (same behavior as before the split).
+  if (rawTweakSelected.includes("render_downgrade")) {
+    state.tweakSelected.add("render_always");
+    state.tweakSelected.add("render_action");
+    state.tweakSubSelected = new Set(allTweakSubIds());
+  }
   $("#customPatterns").value = typeof s.customPatterns === "string" ? s.customPatterns : "";
   $("#ellekitOn").checked = !!s.ellekitOn;
   $("#ellekitUrl").value = typeof s.ellekitUrl === "string" ? s.ellekitUrl : "";
@@ -1143,7 +1254,7 @@ function applyImportedSettings() {
     return;
   }
   const known = ["preset", "selected", "keepLangs", "customPatterns",
-    "customDeletedNames", "tweakSelected", "ellekitOn",
+    "customDeletedNames", "tweakSelected", "tweakSubSelected", "ellekitOn",
     "ellekitUrl", "optName", "optBundle", "optVersion", "optFileShare",
     "outName"];
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed) ||
