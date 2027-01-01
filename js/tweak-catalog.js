@@ -606,6 +606,55 @@ const TWEAK_CATALOG = {
       ],
       "presets": [],
       "unverified": true
+    },
+    {
+      "cat": "experimental",
+      "danger": "low",
+      "desc": "実験的。流入計測SDK AppsFlyerの開始を止める。計測・送信リトライが無くなる。広告経由のディープリンク計測が止まる可能性",
+      "evidence": "48.1.0 ObjCメタデータで3入口とも実在・void・completionなし・+loadなし確認。APK解析では同意ゲート付き遅延開始で未開始状態は想定内。実機未確認",
+      "id": "exp_appsflyer",
+      "name": "AppsFlyer停止",
+      "noop": [
+        {
+          "classes": [
+            "AWEAppsflyerTracker"
+          ],
+          "selectors": [
+            "startAppsflyer",
+            "startAppsflyerWithDelay"
+          ]
+        },
+        {
+          "classes": [
+            "AppsFlyerLib"
+          ],
+          "selectors": [
+            "start"
+          ]
+        }
+      ],
+      "presets": [],
+      "unverified": true
+    },
+    {
+      "cat": "experimental",
+      "danger": "medium",
+      "desc": "実験的。Facebook SDKの初期化を止める。Meta広告の計測・設定取得が無くなる。Facebook共有・ログイン連携に影響する可能性",
+      "evidence": "48.1.0 ObjCメタデータで入口実在・void・completionなし確認。APK解析ではMeta deferred deep link計測が主目的。実機未確認",
+      "id": "exp_fbsdk_init",
+      "name": "FBSDK初期化停止",
+      "noop": [
+        {
+          "classes": [
+            "FBSDKApplicationDelegate"
+          ],
+          "selectors": [
+            "initializeSDK"
+          ]
+        }
+      ],
+      "presets": [],
+      "unverified": true
     }
   ],
   "neverBlock": {
