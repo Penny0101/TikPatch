@@ -179,7 +179,7 @@ function updateSizes() {
   for (const r of ALL_RULES) if (r.transform && state.selected.has(r.id)) saved += ruleStats(r).comp;
   const orig = state.ipaFile.size;
   const injectSize = state.inject.reduce((a, x) => a + x.bytes.length, 0) +
-    (state.tweakSelected.size ? TWEAK_DYLIB_SIZE + tweakConfigBytes().length : 0);
+    (state.tweakSelected.size ? TWEAK_DYLIB_SIZE + TWEAK_CORE_DYLIB_SIZE + TWEAK_THEME_DYLIB_SIZE + tweakConfigBytes().length : 0);
   const est = Math.max(orig - saved + injectSize, 0);
   const pct = orig ? (saved / orig) * 100 : 0;
   $("#sumText").innerHTML = "<b>-" + fmtMB(saved) + "</b>（" + deleted.size + "件" +
@@ -782,7 +782,7 @@ async function doExport() {
         // Replace any previously injected copy, including renamed
         // duplicates (TikTokLiteTweak-2.dylib etc.), with a single one.
         if (new RegExp("^" + state.appPath.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") +
-              "Frameworks/TikTokLiteTweak(Core)?(-\\d+)?\\.(dylib|json)$", "i").test(e.name)) {
+              "Frameworks/TikTokLiteTweak(Core|Theme)?(-\\d+)?\\.(dylib|json)$", "i").test(e.name)) {
           deleted.add(e.index);
           logLine("既存の " + e.name.split("/").pop() + " を置き換えます。");
         }
@@ -835,7 +835,7 @@ async function doExport() {
       // Embedded dylib wins: drop any manually added copy (incl. renamed
       // duplicates) so it is never injected twice.
       for (let i = inject.length - 1; i >= 0; i--) {
-        if (/^tiktoklitetweak(core)?(-\d+)?\.dylib$/i.test(inject[i].name)) {
+        if (/^tiktoklitetweak(core|theme)?(-\d+)?\.dylib$/i.test(inject[i].name)) {
           logLine("手動追加の " + inject[i].name + " は内蔵版に置き換えます。");
           inject.splice(i, 1);
         }
@@ -845,6 +845,8 @@ async function doExport() {
         loadPath: "@rpath/TikTokLiteTweakCore.dylib" });
       inject.push({ name: "TikTokLiteTweak.dylib", bytes: decodeTweakDylib(),
         loadPath: "@rpath/TikTokLiteTweak.dylib" });
+      inject.push({ name: "TikTokLiteTweakTheme.dylib", bytes: decodeTweakThemeDylib(),
+        loadPath: "@rpath/TikTokLiteTweakTheme.dylib" });
     }
     // Dedupe the injection list itself by name.
     {
