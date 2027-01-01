@@ -1008,6 +1008,7 @@ const TWEAK_CATALOG = {
       "appdiff": [
         {
           "class": "TTKABTest",
+          "isClass": true,
           "selector": "feedSceneMusicAnimDowngrade",
           "sub": "render_always_music",
           "value": true
@@ -1020,6 +1021,7 @@ const TWEAK_CATALOG = {
         },
         {
           "class": "TTKABTest",
+          "isClass": true,
           "selector": "feedSceneGradientDowngrade",
           "sub": "render_always_gradient",
           "value": true
@@ -1032,6 +1034,7 @@ const TWEAK_CATALOG = {
         },
         {
           "class": "TTKABTest",
+          "isClass": true,
           "selector": "feedSceneClearModeDowngrade",
           "sub": "render_always_clear_mode",
           "value": true
@@ -1044,6 +1047,7 @@ const TWEAK_CATALOG = {
         },
         {
           "class": "TTKABTest",
+          "isClass": true,
           "selector": "feedSceneProgressThumbnailDowngrade",
           "sub": "render_always_progress_thumbnail",
           "value": true
@@ -1056,6 +1060,7 @@ const TWEAK_CATALOG = {
         },
         {
           "class": "TTKABTest",
+          "isClass": true,
           "selector": "feedSceneProgressTimestampDowngrade",
           "sub": "render_always_progress_timestamp",
           "value": true
@@ -1068,6 +1073,7 @@ const TWEAK_CATALOG = {
         },
         {
           "class": "TTKABTest",
+          "isClass": true,
           "selector": "enableBlurPlaceholder",
           "sub": "render_always_blur_placeholder",
           "value": false
@@ -1127,6 +1133,7 @@ const TWEAK_CATALOG = {
       "appdiff": [
         {
           "class": "TTKABTest",
+          "isClass": true,
           "selector": "feedSceneLoadingFpsDowngrade",
           "sub": "render_action_loading_fps",
           "value": true
@@ -1139,6 +1146,7 @@ const TWEAK_CATALOG = {
         },
         {
           "class": "TTKABTest",
+          "isClass": true,
           "selector": "feedSceneFavoriteAnimationDowngrade",
           "sub": "render_action_favorite",
           "value": true
@@ -1151,6 +1159,7 @@ const TWEAK_CATALOG = {
         },
         {
           "class": "TTKABTest",
+          "isClass": true,
           "selector": "feedSceneShareBubbleDowngrade",
           "sub": "render_action_share_bubble",
           "value": true
@@ -1163,6 +1172,7 @@ const TWEAK_CATALOG = {
         },
         {
           "class": "TTKABTest",
+          "isClass": true,
           "selector": "feedSceneSpeedLockAnimationDowngrade",
           "sub": "render_action_speed_lock",
           "value": true
@@ -1175,6 +1185,7 @@ const TWEAK_CATALOG = {
         },
         {
           "class": "TTKABTest",
+          "isClass": true,
           "selector": "perfCLACaptionDowngrade",
           "sub": "render_action_caption",
           "value": true
