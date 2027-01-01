@@ -25,23 +25,6 @@ const TWEAK_CATALOG = {
   ],
   "items": [
     {
-      "blockPaths": [
-        "/service/2/app_log",
-        "/service/2/app_log_monitor",
-        "/service/2/app_log_exception"
-      ],
-      "cat": "log",
-      "danger": "low",
-      "desc": "行動ログの送信を止める",
-      "evidence": "stringsに /service/2/app_log 8件",
-      "id": "log_applog_path",
-      "name": "AppLog送信（/service/2/app_log）",
-      "presets": [
-        "safe",
-        "max"
-      ]
-    },
-    {
       "blockHosts": [
         "analytics.tiktok.com",
         "app-analytics-services.com",
