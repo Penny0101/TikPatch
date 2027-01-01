@@ -21,6 +21,10 @@ const TWEAK_CATALOG = {
     {
       "id": "preload",
       "name": "プリロード停止"
+    },
+    {
+      "id": "experimental",
+      "name": "実験的な実装"
     }
   ],
   "items": [
@@ -475,6 +479,133 @@ const TWEAK_CATALOG = {
         "max"
       ],
       "unverified": true
+    },
+    {
+      "cat": "experimental",
+      "danger": "low",
+      "desc": "実験的。WebViewの事前接続と長尺動画通知WebViewの先読みを止める。初回WebView表示が遅くなる可能性",
+      "evidence": "48.1.0 ObjCメタデータでクラス・セレクタ・型（void、completionなし）実在確認。実機未確認",
+      "id": "exp_webview_preconnect",
+      "name": "WebView事前接続停止（追加）",
+      "noop": [
+        {
+          "classes": [
+            "BDWebViewPreloadManager"
+          ],
+          "selectors": [
+            "_preconnectWithModels:"
+          ]
+        },
+        {
+          "classes": [
+            "TTKLongVideoNoticeWebviewPreload"
+          ],
+          "selectors": [
+            "execute"
+          ]
+        }
+      ],
+      "presets": [],
+      "unverified": true
+    },
+    {
+      "cat": "experimental",
+      "danger": "low",
+      "desc": "実験的。起動時のshort-to-long URL変換の事前取得を止める。短縮URLからの起動・遷移が遅くなる可能性",
+      "evidence": "48.1.0 ObjCメタデータでクラス・セレクタ・型（void、completionなし）実在確認。実機未確認",
+      "id": "exp_short2long",
+      "name": "短縮URL事前取得停止",
+      "noop": [
+        {
+          "classes": [
+            "AWEExternalRouterShort2LongStartupPrefetchTask"
+          ],
+          "selectors": [
+            "onAppDidUpdateLaunchOptions",
+            "execute"
+          ]
+        }
+      ],
+      "presets": [],
+      "unverified": true
+    },
+    {
+      "cat": "experimental",
+      "danger": "medium",
+      "desc": "実験的。起動完了後のVM／ストレージ／LD先読みを止める。初回アクセスが遅くなる可能性",
+      "evidence": "48.1.0 ObjCメタデータで+execute等の実在・void確認。launchCompletionブートタスク。実機未確認",
+      "id": "exp_vm_preload",
+      "name": "VM・ストレージ先読み停止",
+      "noop": [
+        {
+          "classes": [
+            "TTKBootVMPreloadTask"
+          ],
+          "selectors": [
+            "execute",
+            "setupStoragePreload",
+            "try2StartLDPreload"
+          ]
+        }
+      ],
+      "presets": [],
+      "unverified": true
+    },
+    {
+      "cat": "experimental",
+      "danger": "medium",
+      "desc": "実験的。フィード表示後に走る発見・写真テキスト素材・エフェクト予測・Widget・TVログイン・オンデバイスAI・Playable・IM連絡先の初期化を止める。各機能の初回表示が遅くなる／欠ける可能性",
+      "evidence": "48.1.0 ObjCメタデータで各+execute実在・void確認。feedReadyブートタスク8件。実機未確認",
+      "id": "exp_boot_feedready",
+      "name": "起動後タスク停止（feedReady系）",
+      "noop": [
+        {
+          "classes": [
+            "TTKExploreBootTask",
+            "TTKPhotoTextResourcePreloadTask",
+            "TTKFWHCEffectPredictionWarmupTask",
+            "TikTokWidgetCenterBootTask",
+            "TTKTVLoginServiceTask",
+            "TTKOnDeviceAIBootTask",
+            "TTKPlayableBootTask",
+            "TTKIMContactBootTask"
+          ],
+          "selectors": [
+            "execute"
+          ]
+        }
+      ],
+      "presets": [],
+      "unverified": true
+    },
+    {
+      "cat": "experimental",
+      "danger": "medium",
+      "desc": "実験的。起動完了後に走るGurdダウンロード・検索・Studio・音声設定・Gecko・デジタルウェルビーイング・Roma SDK・NUR・Coinログイン等の初期化を止める。各機能の初回表示や設定・素材取得が遅れる／欠ける可能性",
+      "evidence": "48.1.0 ObjCメタデータで各+execute実在・void確認。launchCompletionブートタスク10件。実機未確認",
+      "id": "exp_boot_completion",
+      "name": "起動後タスク停止（completion系）",
+      "noop": [
+        {
+          "classes": [
+            "AWEGurdDownloadPostLaunchExpTask",
+            "AWESearchPostLaunchInitTask",
+            "AWEStudioPostLaunchInitTask",
+            "TTKAudioPlayerConfigurationPostLaunchTask",
+            "TikTokGeckoPostLaunchTask",
+            "AWESearchActiveInternalPackageTask",
+            "TTKDigitalWellbeingSettingInitTask",
+            "TikTokRomaSDKBootTask",
+            "TTKNURBootTask",
+            "TTKCoinLoginBootTask"
+          ],
+          "selectors": [
+            "execute"
+          ]
+        }
+      ],
+      "presets": [],
+      "unverified": true
     }
   ],
   "neverBlock": {
@@ -496,6 +627,6 @@ const TWEAK_CATALOG = {
       "/service/2/dsign"
     ]
   },
-  "note": "TikTok 48.1.0 strings解析に基づく候補。danger: low/medium/high。presets: safe=安全軽量, focus=おすすめ視聴特化, max=最大軽量・実験的。unverified=trueは実機未確認。",
+  "note": "TikTok 48.1.0 strings解析に基づく候補。danger: low/medium/high。presets: safe=安全軽量, focus=おすすめ視聴特化, max=最大軽量・実験的。unverified=trueは実機未確認。experimental（実験的な実装）はfocus候補の実験用でプリセット対象外・デフォルトOFF。",
   "version": 1
 };
