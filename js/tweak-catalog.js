@@ -20,7 +20,7 @@ const TWEAK_CATALOG = {
     },
     {
       "id": "preload",
-      "name": "プリロード停止（未確認候補）"
+      "name": "プリロード停止"
     }
   ],
   "items": [
@@ -381,26 +381,32 @@ const TWEAK_CATALOG = {
     {
       "cat": "preload",
       "danger": "low",
-      "desc": "AWEWebViewPreloadManager等の先読みを止める候補",
-      "evidence": "クラス名strings実在。セレクタ・実在は未確認",
+      "desc": "WebViewの先読み・事前接続を止める。初回WebView表示が遅くなる可能性",
+      "evidence": "48.1.0 ObjCメタデータでクラス・セレクタ・型（void、completionなし）実在確認。実機効果は未計測",
       "id": "pre_webview",
       "name": "WebView先読み停止",
       "noop": [
         {
           "classes": [
-            "AWEWebViewPreloadManager",
-            "AWEWebViewPrefetchManager",
+            "AWEWebViewPreloadManager"
+          ],
+          "selectors": [
+            "preloadWithModelListIfNeeded:scene:",
+            "setupWebViewPreloadWithModelIfNeeded:"
+          ]
+        },
+        {
+          "classes": [
             "BDWebViewPreloadManager"
           ],
           "selectors": [
-            "preload",
-            "startPreload",
-            "prefetch",
-            "preload:completion:"
+            "useHighLevelQueueToPreload:preconnectModels:"
           ]
         }
       ],
       "presets": [
+        "safe",
+        "focus",
         "max"
       ],
       "unverified": true
@@ -408,25 +414,31 @@ const TWEAK_CATALOG = {
     {
       "cat": "preload",
       "danger": "low",
-      "desc": "広告カード等の先読みを止める候補",
-      "evidence": "AWEAdCardPreloadManager等クラス名strings実在。未確認",
+      "desc": "広告カード・広告Lynxの先読みを止める。表示時に読み込むため広告表示が遅くなる可能性",
+      "evidence": "48.1.0 ObjCメタデータでクラス・セレクタ・型（void、completionなし）実在確認。実機効果は未計測",
       "id": "pre_ad",
       "name": "広告先読み停止",
       "noop": [
         {
           "classes": [
-            "AWEAdCardPreloadManager",
+            "AWEAdCardPreloadManager"
+          ],
+          "selectors": [
+            "preloadAdCardWithModelIfNeeded:"
+          ]
+        },
+        {
+          "classes": [
             "AWEAdLynxGurdPreloadManager"
           ],
           "selectors": [
-            "preload",
-            "startPreload",
-            "prefetch",
-            "preload:completion:"
+            "preloadWithInfos:"
           ]
         }
       ],
       "presets": [
+        "safe",
+        "focus",
         "max"
       ],
       "unverified": true
@@ -434,26 +446,32 @@ const TWEAK_CATALOG = {
     {
       "cat": "preload",
       "danger": "low",
-      "desc": "視聴に不要な先読みを止める候補",
-      "evidence": "AWEMusicPreloader、ACCShootWidgetPreloader、AWEStoragePreloader クラス名実在。未確認",
+      "desc": "音楽プレーヤーと撮影widgetの先読みを止める。初回利用が遅くなる可能性",
+      "evidence": "48.1.0 ObjCメタデータでクラス・セレクタ・型（void、completionなし）実在確認。実機効果は未計測",
       "id": "pre_misc",
-      "name": "音楽・撮影・ストレージ先読み停止",
+      "name": "音楽・撮影先読み停止",
       "noop": [
         {
           "classes": [
-            "AWEMusicPreloader",
-            "ACCShootWidgetPreloader",
-            "AWEStoragePreloader"
+            "AWEMusicPreloader"
           ],
           "selectors": [
-            "preload",
-            "startPreload",
-            "prefetch",
-            "preload:completion:"
+            "preloadMusicPlayerModel:",
+            "preloadMusicPlayerModel:preloadSize:"
+          ]
+        },
+        {
+          "classes": [
+            "ACCShootWidgetPreloader"
+          ],
+          "selectors": [
+            "onFeedDidReady:"
           ]
         }
       ],
       "presets": [
+        "safe",
+        "focus",
         "max"
       ],
       "unverified": true
