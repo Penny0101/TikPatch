@@ -176,7 +176,7 @@ const TWEAK_CATALOG = {
       "cat": "ads",
       "danger": "low",
       "desc": "フィード応答内に混ざって届く広告モデルを公式フィルタで除去し、候補広告の後挿入（再ランク）も止める。通信遮断では消えないフィード内広告用",
-      "evidence": "48.1.0解析＋実機ログでフィルタ除去8件確認。候補広告/Pitaya再ランクのフィルタ後挿入対策（isRerankActive NO・triggerAdRerank noop・挿入判定NO・フィルタ出力自前除去）を追加。実機未確認",
+      "evidence": "48.1.0解析＋実機ログでフィルタ除去8件・再ランクnoop34回確認後も広告表示。疑似広告（isAdsOrPseudoAds）まで除去範囲を拡張しデータソース更新時も除去。実機未確認",
       "id": "ads_feed_remove",
       "name": "フィード広告除去（shouldRemoveFeedAds）",
       "presets": [
