@@ -43,21 +43,6 @@ const TWEAK_CATALOG = {
       ]
     },
     {
-      "blockPaths": [
-        "/service/2/log_settings"
-      ],
-      "cat": "log",
-      "danger": "low",
-      "desc": "ログ設定の取得を止める",
-      "evidence": "stringsに実在",
-      "id": "log_settings",
-      "name": "ログ設定取得（/service/2/log_settings）",
-      "presets": [
-        "safe",
-        "max"
-      ]
-    },
-    {
       "blockHosts": [
         "mon.isnssdk.com",
         "mon.tiktokv.com",
