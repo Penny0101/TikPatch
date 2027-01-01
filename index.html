@@ -4,11 +4,11 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
-<link rel="icon" href="favicon.ico?v=0.1.37" sizes="any" />
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png?v=0.1.37" />
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=0.1.37" />
+<link rel="icon" href="favicon.ico?v=0.1.38" sizes="any" />
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png?v=0.1.38" />
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=0.1.38" />
 <title>TikPatch</title>
-<link rel="stylesheet" href="css/style.css?v=0.1.37" />
+<link rel="stylesheet" href="css/style.css?v=0.1.38" />
 </head>
 <body>
 <main>
@@ -112,8 +112,8 @@
     </details>
   </section>
 
-  <section class="card" aria-label="deb注入">
-    <h2><span class="num">4</span>deb / dylib を入れる（任意）</h2>
+  <details class="card fold" id="debInject">
+    <summary><span class="num" style="color:var(--accent);margin-right:8px">4</span>deb / dylib を入れる（任意）<span class="chev">▾</span></summary>
     <p class="sub">dylibをFrameworksへ追加。</p>
     <label class="drop" id="debDrop" style="padding:14px">
       <p class="big">ここをタップして .deb / .dylib を選ぶ（複数可）</p>
@@ -129,7 +129,7 @@
       </label>
       <input type="text" id="ellekitUrl" placeholder="ElleKit.dylib の直リンクURL" aria-label="ElleKitのURL">
     </div>
-  </section>
+  </details>
 
   <details class="card fold" id="appInfoEdit">
     <summary><span class="num" style="color:var(--accent);margin-right:8px">5</span>アプリ情報の編集（任意）<span class="chev">▾</span></summary>
@@ -181,10 +181,10 @@
 
 <div id="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="js/core.js?v=0.1.37"></script>
-<script src="js/tweak-catalog.js?v=0.1.37"></script>
-<script src="js/tweak-dylib.js?v=0.1.37"></script>
-<script src="js/app.js?v=0.1.37"></script>
-<div id="tikpatch-version" style="position:fixed;left:8px;bottom:8px;z-index:9999;font-size:11px;opacity:.55;pointer-events:none;font-family:monospace">v0.1.37</div>
+<script src="js/core.js?v=0.1.38"></script>
+<script src="js/tweak-catalog.js?v=0.1.38"></script>
+<script src="js/tweak-dylib.js?v=0.1.38"></script>
+<script src="js/app.js?v=0.1.38"></script>
+<div id="tikpatch-version" style="position:fixed;left:8px;bottom:8px;z-index:9999;font-size:11px;opacity:.55;pointer-events:none;font-family:monospace">v0.1.38</div>
 </body>
 </html>
