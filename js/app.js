@@ -1070,29 +1070,57 @@ async function exportSettings() {
     "現在のパッチ設定すべてです。共有する場合はこのJSONを渡してください。",
     status, statusKind);
 }
-async function openTweakJsonPopup() {
-  const text = JSON.stringify(buildTweakConfig(), null, 2) + "\n";
-  let status = "コピーできませんでした。下のJSONを選択して手動でコピーしてください。";
-  let statusKind = "error";
-  try {
-    await navigator.clipboard.writeText(text);
-    status = "tweak設定JSONをコピーしました。";
-    statusKind = "ok";
-  } catch (e) {}
-  const dialog = $("#tweakJsonDialog");
-  $("#tweakJsonText").value = text;
+let tweakJsonPopupText = "";
+function tweakJsonPopupStatus(message, kind) {
   const statusEl = $("#tweakJsonDialogStatus");
-  statusEl.textContent = (statusKind === "error" ? "⚠ " : "✓ ") + status;
-  statusEl.className = "note " + statusKind;
+  statusEl.textContent = message ? ((kind === "error" ? "⚠ " : "✓ ") + message) : "";
+  statusEl.className = "note" + (kind ? " " + kind : "");
+}
+function openTweakJsonPopup() {
+  tweakJsonPopupText = JSON.stringify(buildTweakConfig(), null, 2) + "\n";
+  const dialog = $("#tweakJsonDialog");
+  $("#tweakJsonText").value = tweakJsonPopupText;
+  tweakJsonPopupStatus("", "");
   if (typeof dialog.showModal === "function") {
     if (!dialog.open) dialog.showModal();
   } else {
     dialog.setAttribute("open", "");
   }
-  if (statusKind === "error") {
-    const ta = $("#tweakJsonText");
-    ta.focus();
-    ta.select();
+}
+function downloadTweakJson() {
+  const blob = new Blob([tweakJsonPopupText], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.setAttribute("download", "TikTokLiteTweak.json");
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  tweakJsonPopupStatus("TikTokLiteTweak.jsonをダウンロードしました。", "ok");
+}
+let tweakJsonSharing = false;
+async function shareTweakJson() {
+  if (!tweakJsonPopupText || tweakJsonSharing) return;
+  if (!navigator.share) {
+    tweakJsonPopupStatus("この環境では共有シートを使えません。「ダウンロード」を使用してください。", "error");
+    return;
+  }
+  tweakJsonSharing = true;
+  const btn = $("#tweakJsonShareBtn");
+  btn.disabled = true;
+  try {
+    const file = new File([tweakJsonPopupText], "TikTokLiteTweak.json",
+      { type: "application/json" });
+    // canShareの事前確認はしない。ユーザー操作の直後に呼ぶ
+    await navigator.share({ files: [file] });
+    tweakJsonPopupStatus("共有シートを開きました。", "ok");
+  } catch (e) {
+    if (!(e && e.name === "AbortError"))
+      tweakJsonPopupStatus("共有に失敗しました。「ダウンロード」を使用してください。", "error");
+  } finally {
+    tweakJsonSharing = false;
+    btn.disabled = false;
   }
 }
 function closeTweakJsonPopup() {
@@ -1171,6 +1199,8 @@ function resetSettings() {
   setupDrop($("#debDrop"), $("#debInput"), (files) => { addInjectFiles(files); });
   $("#customPatterns").addEventListener("input", () => { markCustom(); updateSizes(); });
   $("#tweakJsonPopupBtn").addEventListener("click", openTweakJsonPopup);
+  $("#tweakJsonDownloadBtn").addEventListener("click", downloadTweakJson);
+  $("#tweakJsonShareBtn").addEventListener("click", shareTweakJson);
   $("#tweakJsonDialogClose").addEventListener("click", closeTweakJsonPopup);
   $("#shareBtn").addEventListener("click", shareExported);
   $("#downloadBtn").addEventListener("click", downloadWithProgress);
