@@ -165,6 +165,19 @@ const TWEAK_CATALOG = {
       ]
     },
     {
+      "cat": "ads",
+      "danger": "low",
+      "desc": "フィード応答内に混ざって届く広告モデルを、公式フィルタで除去する。通信遮断では消えないフィード内広告用",
+      "evidence": "48.1.0でAWEAwemeModel isAds、TTKHotListDataAdFilter removeAdInAwemeModelList:pullType:、AWECommerceModuleService shouldRemoveFeedAds（デフォルトNO）実在確認。実機未確認",
+      "id": "ads_feed_remove",
+      "name": "フィード広告除去（shouldRemoveFeedAds）",
+      "presets": [
+        "focus",
+        "max"
+      ],
+      "unverified": true
+    },
+    {
       "blockHostContains": [
         "pangle-ads",
         "doubleclick",
