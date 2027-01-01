@@ -172,14 +172,13 @@ const TWEAK_CATALOG = {
       "cat": "log",
       "danger": "low",
       "desc": "フィード応答内に混ざって届く広告モデルを公式フィルタで除去し、候補広告の後挿入（再ランク）も止める。通信遮断では消えないフィード内広告用",
-      "evidence": "48.1.0解析＋実機ログでフィルタ除去8件・再ランクnoop34回確認後も広告表示。疑似広告（isAdsOrPseudoAds）まで除去範囲を拡張しデータソース更新時も除去。実機未確認",
+      "evidence": "48.1.0解析＋実機ログでフィルタ除去8件・再ランクnoop34回確認後も広告表示。疑似広告（isAdsOrPseudoAds）まで除去範囲を拡張しデータソース更新時も除去。実機ログで発火・適用確認済み",
       "id": "ads_feed_remove",
       "name": "フィード広告除去（shouldRemoveFeedAds）",
       "presets": [
         "focus",
         "max"
-      ],
-      "unverified": true
+      ]
     },
     {
       "blockHostContains": [
@@ -445,14 +444,13 @@ const TWEAK_CATALOG = {
       "cat": "feature_stop",
       "danger": "low",
       "desc": "公式機能スイッチ（shouldRemoveSplash）をYESにして、起動時広告の初期化・表示自体を止める。通信遮断ではなく発生源で止める。起動時広告が出なくなる",
-      "evidence": "48.1.0 AppDiff解析でCommerceAppDiffDefaultConfig shouldRemoveSplash（デフォルトNO、B16@0:8、自クラス所有）＋wrapper AWECommerceModuleService実在、呼出元AWESplashInitTask/AWESplashManager、selref参照3件。実機未確認",
+      "evidence": "48.1.0 AppDiff解析でCommerceAppDiffDefaultConfig shouldRemoveSplash（デフォルトNO、B16@0:8、自クラス所有）＋wrapper AWECommerceModuleService実在、呼出元AWESplashInitTask/AWESplashManager、selref参照3件。実機ログで発火・適用確認済み",
       "id": "stop_splash_ad",
       "name": "起動時広告除去",
       "presets": [
         "focus",
         "max"
-      ],
-      "unverified": true
+      ]
     },
     {
       "appdiff": [
@@ -470,13 +468,12 @@ const TWEAK_CATALOG = {
       "cat": "feature_stop",
       "danger": "medium",
       "desc": "公式機能スイッチ（disableInAppPush）をYESにして、アプリ内プッシュのポップアップ発生源を止める。通信遮断ではなく機能自体を止める。アプリ内プッシュ表示が出なくなる",
-      "evidence": "48.1.0 AppDiff解析でInAppPushAppDiffDefaultConfig disableInAppPush（デフォルトNO、B16@0:8、自クラス所有）＋wrapper TTKInAppPushModuleService実在、selref参照2件。Swift側呼出は未確認。実機未確認",
+      "evidence": "48.1.0 AppDiff解析でInAppPushAppDiffDefaultConfig disableInAppPush（デフォルトNO、B16@0:8、自クラス所有）＋wrapper TTKInAppPushModuleService実在、selref参照2件。Swift側呼出は未確認。実機ログで発火・適用確認済み",
       "id": "stop_inapp_push",
       "name": "アプリ内プッシュ停止",
       "presets": [
         "max"
-      ],
-      "unverified": true
+      ]
     },
     {
       "appdiff": [
@@ -489,13 +486,12 @@ const TWEAK_CATALOG = {
       "cat": "feature_stop",
       "danger": "medium",
       "desc": "公式機能スイッチ（shouldSkipShortDramaFeedFetch）をYESにして、短編ドラマフィードの取得自体をスキップする。通信遮断ではなく発生源で止める。ドラマ系表示が欠ける可能性",
-      "evidence": "48.1.0 AppDiff解析でFeedAppDiffDefaultConfig shouldSkipShortDramaFeedFetch（デフォルトNO、B16@0:8、自クラス所有）実在、YESで取得スキップを逆アセンブル確認。実機未確認",
+      "evidence": "48.1.0 AppDiff解析でFeedAppDiffDefaultConfig shouldSkipShortDramaFeedFetch（デフォルトNO、B16@0:8、自クラス所有）実在、YESで取得スキップを逆アセンブル確認。実機ログで発火・適用確認済み",
       "id": "stop_mini_drama",
       "name": "ミニドラマ取得停止",
       "presets": [
         "max"
-      ],
-      "unverified": true
+      ]
     },
     {
       "appdiff": [
@@ -634,20 +630,19 @@ const TWEAK_CATALOG = {
       "cat": "feature_stop",
       "danger": "low",
       "desc": "公式機能スイッチ7件をまとめて切り替え、ガイドポップアップ・検索ホットバブル・ショートカット/Siri提案・下部バー分析CTA・スクショ/クリエイター共有ポップアップを止める。通信遮断ではなく表示・登録自体を止める",
-      "evidence": "48.1.0 AppDiff解析でsafe判定7スイッチ（全てデフォルトNO、B16@0:8、自クラス所有。ExternalRouterはTikTokConfig/DefaultConfig両クラス）実在確認。実機未確認",
+      "evidence": "48.1.0 AppDiff解析でsafe判定7スイッチ（全てデフォルトNO、B16@0:8、自クラス所有。ExternalRouterはTikTokConfig/DefaultConfig両クラス）実在確認。実機ログで発火・適用確認済み",
       "id": "stop_popups",
       "name": "ポップアップ・提案表示停止",
       "presets": [
         "focus",
         "max"
-      ],
-      "unverified": true
+      ]
     },
     {
       "cat": "startup_front",
       "danger": "medium",
       "desc": "起動直後のAPM計測・起動ログ・SafeAssert初期化と、前景遷移時のAPM状態追跡を止める。計測が欠落する",
-      "evidence": "48.1.0解析（launch36件＋ライフサイクル29件棚卸し）。TTKAsyncPrepareAPMTaskはlaunch内唯一runInMainThread明示。全入口void確認。実機未確認",
+      "evidence": "48.1.0解析（launch36件＋ライフサイクル29件棚卸し）。TTKAsyncPrepareAPMTaskはlaunch内唯一runInMainThread明示。全入口void確認。実機ログで発火・適用確認済み",
       "id": "front_metrics",
       "name": "起動計測停止",
       "noop": [
@@ -714,8 +709,7 @@ const TWEAK_CATALOG = {
           ]
         }
       ],
-      "presets": [],
-      "unverified": true
+      "presets": []
     },
     {
       "cat": "startup_front",
@@ -780,7 +774,7 @@ const TWEAK_CATALOG = {
       "cat": "startup_front",
       "danger": "medium",
       "desc": "冷間起動時のMixMall先読みとlandingポーリング、請求フロー情報の先取得を止める。Shop初回表示が遅くなる可能性",
-      "evidence": "48.1.0フィード外先読み解析でfocus判定。全入口void確認。実機未確認",
+      "evidence": "48.1.0フィード外先読み解析でfocus判定。全入口void確認。実機ログで発火・適用確認済み",
       "id": "front_shop_preload",
       "name": "Shop先読み停止",
       "noop": [
@@ -820,14 +814,13 @@ const TWEAK_CATALOG = {
           ]
         }
       ],
-      "presets": [],
-      "unverified": true
+      "presets": []
     },
     {
       "cat": "startup_front",
       "danger": "medium",
       "desc": "feedReady時のTopLive部屋データ・フォロー関係・skylight先読みと視聴コンテナ事前生成を止める。Live初回表示が遅くなる可能性",
-      "evidence": "48.1.0フィード外先読み解析でfocus判定。全入口void確認。実機未確認",
+      "evidence": "48.1.0フィード外先読み解析でfocus判定。全入口void確認。実機ログで発火・適用確認済み",
       "id": "front_live_preload",
       "name": "Live先読み停止",
       "noop": [
@@ -882,8 +875,7 @@ const TWEAK_CATALOG = {
           ]
         }
       ],
-      "presets": [],
-      "unverified": true
+      "presets": []
     },
     {
       "cat": "startup_front",
@@ -920,7 +912,7 @@ const TWEAK_CATALOG = {
       "cat": "preload",
       "danger": "low",
       "desc": "WebViewの先読み・事前接続を止める。初回WebView表示が遅くなる可能性",
-      "evidence": "48.1.0 ObjCメタデータでクラス・セレクタ・型（void、completionなし）実在確認。実機効果は未計測",
+      "evidence": "48.1.0 ObjCメタデータでクラス・セレクタ・型（void、completionなし）実在確認。実機ログで発火・適用確認済み",
       "id": "pre_webview",
       "name": "WebView先読み停止",
       "noop": [
@@ -946,8 +938,7 @@ const TWEAK_CATALOG = {
         "safe",
         "focus",
         "max"
-      ],
-      "unverified": true
+      ]
     },
     {
       "cat": "preload",
@@ -985,7 +976,7 @@ const TWEAK_CATALOG = {
       "cat": "preload",
       "danger": "low",
       "desc": "音楽プレーヤーと撮影widgetの先読みを止める。初回利用が遅くなる可能性",
-      "evidence": "48.1.0 ObjCメタデータでクラス・セレクタ・型（void、completionなし）実在確認。実機効果は未計測",
+      "evidence": "48.1.0 ObjCメタデータでクラス・セレクタ・型（void、completionなし）実在確認。実機ログで発火・適用確認済み",
       "id": "pre_misc",
       "name": "音楽・撮影先読み停止",
       "noop": [
@@ -1011,8 +1002,7 @@ const TWEAK_CATALOG = {
         "safe",
         "focus",
         "max"
-      ],
-      "unverified": true
+      ]
     },
     {
       "appdiff": [
@@ -1143,7 +1133,7 @@ const TWEAK_CATALOG = {
       "cat": "experimental",
       "danger": "low",
       "desc": "実験的。WebViewの事前接続と長尺動画通知WebViewの先読みを止める。初回WebView表示が遅くなる可能性",
-      "evidence": "48.1.0 ObjCメタデータでクラス・セレクタ・型（void、completionなし）実在確認。実機未確認",
+      "evidence": "48.1.0 ObjCメタデータでクラス・セレクタ・型（void、completionなし）実在確認。実機ログで発火・適用確認済み",
       "id": "exp_webview_preconnect",
       "name": "WebView事前接続停止（追加）",
       "noop": [
@@ -1164,8 +1154,7 @@ const TWEAK_CATALOG = {
           ]
         }
       ],
-      "presets": [],
-      "unverified": true
+      "presets": []
     },
     {
       "cat": "experimental",
@@ -1319,11 +1308,10 @@ const TWEAK_CATALOG = {
       "cat": "debug",
       "danger": "low",
       "desc": "ONの項目について設置成否・発火回数・適用回数を記録する。ONの時だけプロフィール長押しメニューに「デバッグ情報・ログ」が表示される",
-      "evidence": "デバッグ用。ログはメモリ上のみでディスク書き込みなし。実機未確認",
+      "evidence": "デバッグ用。ログはメモリ上のみでディスク書き込みなし。実機ログで発火・適用確認済み",
       "id": "debug_log_on_items",
       "name": "ON機能のログを取得",
-      "presets": [],
-      "unverified": true
+      "presets": []
     }
   ],
   "neverBlock": {
@@ -1345,6 +1333,6 @@ const TWEAK_CATALOG = {
       "/service/2/dsign"
     ]
   },
-  "note": "TikTok 48.1.0 strings解析に基づく候補。danger: low/medium/high。presets: safe=安全軽量, focus=おすすめ視聴特化, max=最大軽量・実験的。unverified=trueは実機未確認。experimental（実験的な実装）とstartup_front（起動前半の処理）はプリセット対象外・デフォルトOFF。feature_stop（不要機能の根本停止）は公式機能スイッチ（AppDiff）の切替で、起動時広告除去とポップアップ・提案表示停止はfocus/max、その他はmaxのみ。全て未確認。",
+  "note": "TikTok 48.1.0 strings解析に基づく候補。danger: low/medium/high。presets: safe=安全軽量, focus=おすすめ視聴特化, max=最大軽量・実験的。unverified=trueは実機未確認。experimental（実験的な実装）とstartup_front（起動前半の処理）はプリセット対象外・デフォルトOFF。feature_stop（不要機能の根本停止）は公式機能スイッチ（AppDiff）の切替で、起動時広告除去とポップアップ・提案表示停止はfocus/max、その他はmaxのみ。一部実機確認済み。",
   "version": 1
 };
