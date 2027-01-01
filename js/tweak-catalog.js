@@ -31,6 +31,10 @@ const TWEAK_CATALOG = {
       "name": "プリロード停止"
     },
     {
+      "id": "render",
+      "name": "描画の軽量化"
+    },
+    {
       "id": "experimental",
       "name": "実験的な実装"
     },
@@ -569,12 +573,17 @@ const TWEAK_CATALOG = {
           "class": "_TtC17TikTokLiveService31LiveServiceAppDiffDefaultConfig",
           "selector": "enableECommerceEntrance",
           "value": false
+        },
+        {
+          "class": "GBLGlobalFeatureDifferenceServiceImpl",
+          "selector": "enableECommerceEntrance",
+          "value": false
         }
       ],
       "cat": "feature_stop",
       "danger": "low",
-      "desc": "公式機能スイッチ（enableECommerceEntrance）をNOにして、Live内のショップ入口だけを消す。通信遮断ではなく入口自体を止める。Live内から商品へ進めなくなる",
-      "evidence": "48.1.0 AppDiff解析でLiveServiceAppDiffDefaultConfig enableECommerceEntrance（デフォルトYES、B16@0:8、自クラス所有）実在、selref参照2件。実機未確認",
+      "desc": "公式機能スイッチ（enableECommerceEntrance）をNOにして、Live内のショップ入口だけを消す。通信遮断ではなく入口自体を止める。Live内から商品へ進めなくなる（v0.1.57で実経路とみられるGBLGlobalFeatureDifferenceServiceImpl側も追加）",
+      "evidence": "48.1.0 AppDiff解析でLiveServiceAppDiffDefaultConfig enableECommerceEntrance（デフォルトYES、B16@0:8、自クラス所有）実在、selref参照2件。未発火棚卸しで同セレクタ実装がGBLGlobalFeatureDifferenceServiceImplにも実在し、configへ転送するラッパーと確認。v0.1.57で両方hook。実機未確認",
       "id": "stop_live_ec_entrance",
       "name": "Live内ショップ入口除去",
       "presets": [
@@ -1008,6 +1017,131 @@ const TWEAK_CATALOG = {
       ],
       "presets": [
         "safe",
+        "focus",
+        "max"
+      ],
+      "unverified": true
+    },
+    {
+      "appdiff": [
+        {
+          "class": "TTKABTest",
+          "selector": "feedSceneMusicAnimDowngrade",
+          "value": true
+        },
+        {
+          "class": "ABTestCodeGen",
+          "selector": "feedSceneMusicAnimDowngrade",
+          "value": true
+        },
+        {
+          "class": "TTKABTest",
+          "selector": "feedSceneGradientDowngrade",
+          "value": true
+        },
+        {
+          "class": "ABTestCodeGen",
+          "selector": "feedSceneGradientDowngrade",
+          "value": true
+        },
+        {
+          "class": "TTKABTest",
+          "selector": "feedSceneLoadingFpsDowngrade",
+          "value": true
+        },
+        {
+          "class": "ABTestCodeGen",
+          "selector": "feedSceneLoadingFpsDowngrade",
+          "value": true
+        },
+        {
+          "class": "TTKABTest",
+          "selector": "feedSceneFavoriteAnimationDowngrade",
+          "value": true
+        },
+        {
+          "class": "ABTestCodeGen",
+          "selector": "feedSceneFavoriteAnimationDowngrade",
+          "value": true
+        },
+        {
+          "class": "TTKABTest",
+          "selector": "feedSceneShareBubbleDowngrade",
+          "value": true
+        },
+        {
+          "class": "ABTestCodeGen",
+          "selector": "feedSceneShareBubbleDowngrade",
+          "value": true
+        },
+        {
+          "class": "TTKABTest",
+          "selector": "feedSceneProgressThumbnailDowngrade",
+          "value": true
+        },
+        {
+          "class": "ABTestCodeGen",
+          "selector": "feedSceneProgressThumbnailDowngrade",
+          "value": true
+        },
+        {
+          "class": "TTKABTest",
+          "selector": "feedSceneProgressTimestampDowngrade",
+          "value": true
+        },
+        {
+          "class": "ABTestCodeGen",
+          "selector": "feedSceneProgressTimestampDowngrade",
+          "value": true
+        },
+        {
+          "class": "TTKABTest",
+          "selector": "feedSceneSpeedLockAnimationDowngrade",
+          "value": true
+        },
+        {
+          "class": "ABTestCodeGen",
+          "selector": "feedSceneSpeedLockAnimationDowngrade",
+          "value": true
+        },
+        {
+          "class": "TTKABTest",
+          "selector": "feedSceneClearModeDowngrade",
+          "value": true
+        },
+        {
+          "class": "ABTestCodeGen",
+          "selector": "feedSceneClearModeDowngrade",
+          "value": true
+        },
+        {
+          "class": "TTKABTest",
+          "selector": "perfCLACaptionDowngrade",
+          "value": true
+        },
+        {
+          "class": "ABTestCodeGen",
+          "selector": "perfCLACaptionDowngrade",
+          "value": true
+        },
+        {
+          "class": "TTKABTest",
+          "selector": "enableBlurPlaceholder",
+          "value": false
+        },
+        {
+          "class": "ABTestCodeGen",
+          "selector": "enableBlurPlaceholder",
+          "value": false
+        }
+      ],
+      "cat": "render",
+      "danger": "low",
+      "desc": "公式の描画ダウングレードスイッチ（feedScene*Downgrade 9件＋字幕perfCLACaptionDowngrade）をYES、ぼかしプレースホルダ（enableBlurPlaceholder）をNOにして、音楽アニメーション・グラデーション・ローディングFPS・進捗サムネイル等の描画を公式の簡略化経路で軽くする。アニメーションや見た目が簡略化される。サーバー設定ですでに有効な場合は変化なし",
+      "evidence": "48.1.0フィード描画解析でTTKABTest/ABTestCodeGen両クラスにfeedScene*Downgrade 9件（xref2〜8）・perfCLACaptionDowngrade（xref2）・enableBlurPlaceholder（xref5）のBool getter実在、参照箇所確認済み。AB実効値は未確認。実機未確認",
+      "id": "render_downgrade",
+      "name": "描画ダウングレード（公式スイッチ）",
+      "presets": [
         "focus",
         "max"
       ],
