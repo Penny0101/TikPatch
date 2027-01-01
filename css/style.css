@@ -126,10 +126,6 @@
     white-space:pre;overflow:auto;max-height:240px;margin:8px 0}
   code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;
     background:var(--bar-bg);border-radius:5px;padding:0 5px}
-  .patch-toggle{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);
-    border-radius:12px;padding:12px 14px;margin:12px 0;cursor:pointer;min-height:44px}
-  .patch-toggle input{width:20px;height:20px;margin:2px 0 0;flex:0 0 auto;accent-color:var(--accent)}
-  .patch-toggle .note{display:block;margin-top:2px}
   h2 .num{color:var(--accent);margin-right:8px}
   details.fold>summary{cursor:pointer;font-size:16px;font-weight:700;list-style:none;
     display:flex;align-items:center;min-height:28px}

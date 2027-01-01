@@ -513,7 +513,7 @@ const state = {
   execEntry: null, execName: "",
   selected: new Set(), keepLangs: new Set(["ja", "en"]),
   customDeleted: new Set(), customDeletedNames: new Set(),
-  inject: [], preset: "feed", exporting: false, tweakSelected: new Set(), tweakPatch: true,
+  inject: [], preset: "feed", exporting: false, tweakSelected: new Set(),
 };
 const KNOWN_APPEX = ["TikTokMessageExtension","AwemeShareExtension","AwemeWidgetExtension",
   "AwemeNotificationService","AWEVideoWidget","AwemeBroadcastExtension","TikTokIntentExtension"];

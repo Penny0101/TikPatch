@@ -4,11 +4,11 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
-<link rel="icon" href="favicon.ico?v=0.1.36" sizes="any" />
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png?v=0.1.36" />
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=0.1.36" />
+<link rel="icon" href="favicon.ico?v=0.1.37" sizes="any" />
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png?v=0.1.37" />
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=0.1.37" />
 <title>TikPatch</title>
-<link rel="stylesheet" href="css/style.css?v=0.1.36" />
+<link rel="stylesheet" href="css/style.css?v=0.1.37" />
 </head>
 <body>
 <main>
@@ -88,12 +88,7 @@
 
   <section class="card" aria-label="通信・機能ブロック">
     <h2><span class="num">3</span>通信・機能を止める（tweak）</h2>
-    <p class="sub">プリセット連動。「未確認」は実機未確認。</p>
-    <label class="patch-toggle">
-      <input type="checkbox" id="tweakPatchOn" checked>
-      <span><b>この設定でパッチする</b>
-      <span class="note">ONでIPAに注入。</span></span>
-    </label>
+    <p class="sub">選択した項目は常にIPAへ注入。プリセット連動。「未確認」は実機未確認。</p>
     <div id="tweakCategories"></div>
     <details class="cat" id="neverBlockCat">
       <summary>止めないもの<span class="badge keep">保護</span><span class="chev">▾</span></summary>
@@ -186,10 +181,10 @@
 
 <div id="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="js/core.js?v=0.1.36"></script>
-<script src="js/tweak-catalog.js?v=0.1.36"></script>
-<script src="js/tweak-dylib.js?v=0.1.36"></script>
-<script src="js/app.js?v=0.1.36"></script>
-<div id="tikpatch-version" style="position:fixed;left:8px;bottom:8px;z-index:9999;font-size:11px;opacity:.55;pointer-events:none;font-family:monospace">v0.1.36</div>
+<script src="js/core.js?v=0.1.37"></script>
+<script src="js/tweak-catalog.js?v=0.1.37"></script>
+<script src="js/tweak-dylib.js?v=0.1.37"></script>
+<script src="js/app.js?v=0.1.37"></script>
+<div id="tikpatch-version" style="position:fixed;left:8px;bottom:8px;z-index:9999;font-size:11px;opacity:.55;pointer-events:none;font-family:monospace">v0.1.37</div>
 </body>
 </html>

@@ -179,7 +179,7 @@ function updateSizes() {
   for (const r of ALL_RULES) if (r.transform && state.selected.has(r.id)) saved += ruleStats(r).comp;
   const orig = state.ipaFile.size;
   const injectSize = state.inject.reduce((a, x) => a + x.bytes.length, 0) +
-    (state.tweakPatch && state.tweakSelected.size ? TWEAK_DYLIB_SIZE + tweakConfigBytes().length : 0);
+    (state.tweakSelected.size ? TWEAK_DYLIB_SIZE + tweakConfigBytes().length : 0);
   const est = Math.max(orig - saved + injectSize, 0);
   const pct = orig ? (saved / orig) * 100 : 0;
   $("#sumText").innerHTML = "<b>-" + fmtMB(saved) + "</b>（" + deleted.size + "件" +
@@ -775,7 +775,7 @@ async function doExport() {
   try {
     logLine("書き出し開始: " + outName);
     const deleted = computeDeleted();
-    const tweakOn = state.tweakPatch && state.tweakSelected.size > 0;
+    const tweakOn = state.tweakSelected.size > 0;
     const tweakCfgBytes = tweakOn ? tweakConfigBytes() : null;
     if (tweakOn) {
       for (const e of state.entries) {
@@ -1012,7 +1012,6 @@ function defaultSettings() {
     customDeletedNames: [],
     tweakSelected: TWEAK_CATALOG.items
       .filter((i) => (i.presets || []).includes("focus")).map((i) => i.id),
-    tweakPatch: true,
     ellekitOn: false,
     ellekitUrl: "",
     optName: "", optBundle: "", optVersion: "", optFileShare: false,
@@ -1027,7 +1026,6 @@ function collectSettings() {
     customPatterns: $("#customPatterns").value,
     customDeletedNames: [...state.customDeletedNames],
     tweakSelected: [...state.tweakSelected],
-    tweakPatch: state.tweakPatch,
     ellekitOn: $("#ellekitOn").checked,
     ellekitUrl: $("#ellekitUrl").value,
     optName: $("#optName").value,
@@ -1069,9 +1067,7 @@ function applySettings(raw) {
     .map((e) => e.index));
   state.tweakSelected = new Set((Array.isArray(s.tweakSelected) ? s.tweakSelected : d.tweakSelected)
     .filter((id) => tweakIds.has(id)));
-  state.tweakPatch = typeof s.tweakPatch === "boolean" ? s.tweakPatch : d.tweakPatch;
   $("#customPatterns").value = typeof s.customPatterns === "string" ? s.customPatterns : "";
-  $("#tweakPatchOn").checked = state.tweakPatch;
   $("#ellekitOn").checked = !!s.ellekitOn;
   $("#ellekitUrl").value = typeof s.ellekitUrl === "string" ? s.ellekitUrl : "";
   $("#optName").value = typeof s.optName === "string" ? s.optName : "";
@@ -1140,7 +1136,7 @@ function applyImportedSettings() {
     return;
   }
   const known = ["preset", "selected", "keepLangs", "customPatterns",
-    "customDeletedNames", "tweakSelected", "tweakPatch", "ellekitOn",
+    "customDeletedNames", "tweakSelected", "ellekitOn",
     "ellekitUrl", "optName", "optBundle", "optVersion", "optFileShare",
     "outName"];
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed) ||
@@ -1195,11 +1191,6 @@ function resetSettings() {
   });
   setupDrop($("#debDrop"), $("#debInput"), (files) => { addInjectFiles(files); });
   $("#customPatterns").addEventListener("input", () => { markCustom(); updateSizes(); });
-  $("#tweakPatchOn").addEventListener("change", (ev) => {
-    state.tweakPatch = ev.target.checked;
-    updateTweakPreview();
-    updateSizes();
-  });
   $("#tweakJsonBtn").addEventListener("click", () =>
     showTweakResult(tweakConfigBytes(), "TikTokLiteTweak.json", "application/json"));
   $("#tweakShareBtn").addEventListener("click", shareTweakExport);
