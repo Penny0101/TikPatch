@@ -33,6 +33,10 @@ const TWEAK_CATALOG = {
     {
       "id": "experimental",
       "name": "実験的な実装"
+    },
+    {
+      "id": "debug",
+      "name": "デバッグ用の拡張機能"
     }
   ],
   "items": [
@@ -1182,6 +1186,16 @@ const TWEAK_CATALOG = {
           ]
         }
       ],
+      "presets": [],
+      "unverified": true
+    },
+    {
+      "cat": "debug",
+      "danger": "low",
+      "desc": "ONの項目について設置成否・発火回数・適用回数を記録する。ONの時だけプロフィール長押しメニューに「デバッグ情報・ログ」が表示される",
+      "evidence": "デバッグ用。ログはメモリ上のみでディスク書き込みなし。実機未確認",
+      "id": "debug_log_on_items",
+      "name": "ON機能のログを取得",
       "presets": [],
       "unverified": true
     }
