@@ -19,6 +19,10 @@ const TWEAK_CATALOG = {
       "name": "不要機能の通信"
     },
     {
+      "id": "startup_front",
+      "name": "起動前半の処理"
+    },
+    {
       "id": "preload",
       "name": "プリロード停止"
     },
@@ -380,6 +384,279 @@ const TWEAK_CATALOG = {
       ]
     },
     {
+      "cat": "startup_front",
+      "danger": "medium",
+      "desc": "起動直後のAPM計測・起動ログ・SafeAssert初期化と、前景遷移時のAPM状態追跡を止める。計測が欠落する",
+      "evidence": "48.1.0解析（launch36件＋ライフサイクル29件棚卸し）。TTKAsyncPrepareAPMTaskはlaunch内唯一runInMainThread明示。全入口void確認。実機未確認",
+      "id": "front_metrics",
+      "name": "起動計測停止",
+      "noop": [
+        {
+          "classes": [
+            "AWELogDidFinishLaunchBeginTask"
+          ],
+          "selectors": [
+            "execute"
+          ]
+        },
+        {
+          "classes": [
+            "TTKAsyncPrepareAPMTask"
+          ],
+          "selectors": [
+            "execute"
+          ]
+        },
+        {
+          "classes": [
+            "AWEAPMInitTask"
+          ],
+          "selectors": [
+            "execute"
+          ]
+        },
+        {
+          "classes": [
+            "AWESafeAssertInitTask"
+          ],
+          "selectors": [
+            "execute"
+          ]
+        },
+        {
+          "classes": [
+            "AWELaunchTrackerModule"
+          ],
+          "selectors": [
+            "onAppDidBecomeActive"
+          ]
+        },
+        {
+          "classes": [
+            "AWEAPMInitTaskAppLifeCycleObserver"
+          ],
+          "selectors": [
+            "onAppDidDetermineBackgroundLaunch",
+            "onAppWillConnectToSession"
+          ]
+        },
+        {
+          "classes": [
+            "TTKAPMLifecycleStatusTrackModule"
+          ],
+          "selectors": [
+            "onAppDidBecomeActive",
+            "onAppDidEnterBackground",
+            "onAppDidReceiveMemoryWarning",
+            "onAppWillEnterForeground",
+            "onAppWillResignActive",
+            "onAppWillTerminate"
+          ]
+        }
+      ],
+      "presets": [],
+      "unverified": true
+    },
+    {
+      "cat": "startup_front",
+      "danger": "medium",
+      "desc": "Cast・EC計測・Studio・Live背景判定・VersionManagerの状態遷移handlerを止める。各機能の初回表示や前景復帰時の更新が遅れる／欠ける可能性",
+      "evidence": "48.1.0解析でfocus判定。全入口void確認（ECのBOOL戻り値onHandleAppOpenUrlは対象外）。実機未確認",
+      "id": "front_focus",
+      "name": "起動前半focus停止",
+      "noop": [
+        {
+          "classes": [
+            "TTKCastAppLifeCycleManager"
+          ],
+          "selectors": [
+            "onAppDidBecomeActive",
+            "onAppDidEnterBackground",
+            "onAppWillResignActive",
+            "onAppWillTerminate"
+          ]
+        },
+        {
+          "classes": [
+            "TTKECLifeCycleModule"
+          ],
+          "selectors": [
+            "onAppDidBecomeActive",
+            "onAppWillResignActive"
+          ]
+        },
+        {
+          "classes": [
+            "AWEStudioModule"
+          ],
+          "selectors": [
+            "onAppDidBecomeActive",
+            "onAppDidEnterBackground",
+            "onAppWillEnterForeground",
+            "onAppWillResignActive"
+          ]
+        },
+        {
+          "classes": [
+            "TTKLiveLaunchLifeCycle"
+          ],
+          "selectors": [
+            "onAppDidDetermineBackgroundLaunch"
+          ]
+        },
+        {
+          "classes": [
+            "AWEVersionManagerModule"
+          ],
+          "selectors": [
+            "onAppWillEnterForeground"
+          ]
+        }
+      ],
+      "presets": [],
+      "unverified": true
+    },
+    {
+      "cat": "startup_front",
+      "danger": "medium",
+      "desc": "冷間起動時のMixMall先読みとlandingポーリング、請求フロー情報の先取得を止める。Shop初回表示が遅くなる可能性",
+      "evidence": "48.1.0フィード外先読み解析でfocus判定。全入口void確認。実機未確認",
+      "id": "front_shop_preload",
+      "name": "Shop先読み停止",
+      "noop": [
+        {
+          "classes": [
+            "TTKECMixMallPreloader"
+          ],
+          "selectors": [
+            "appDidFinishLaunch",
+            "_startPreloadTasksIfNeeded"
+          ]
+        },
+        {
+          "classes": [
+            "TTKECMixMallPreloaderV2"
+          ],
+          "selectors": [
+            "appDidFinishLaunch",
+            "p_startTasks:scene:"
+          ]
+        },
+        {
+          "classes": [
+            "TTKECMallDefaultLandingDecisionMaker"
+          ],
+          "selectors": [
+            "startPollingRequestTimerIfNeeded",
+            "startPollingRequestTimer"
+          ]
+        },
+        {
+          "classes": [
+            "TTKECBuyerManager"
+          ],
+          "selectors": [
+            "requestBillFlowTypeInfo"
+          ]
+        }
+      ],
+      "presets": [],
+      "unverified": true
+    },
+    {
+      "cat": "startup_front",
+      "danger": "medium",
+      "desc": "feedReady時のTopLive部屋データ・フォロー関係・skylight先読みと視聴コンテナ事前生成を止める。Live初回表示が遅くなる可能性",
+      "evidence": "48.1.0フィード外先読み解析でfocus判定。全入口void確認。実機未確認",
+      "id": "front_live_preload",
+      "name": "Live先読み停止",
+      "noop": [
+        {
+          "classes": [
+            "GBLToplivePrefrechLaunchTask"
+          ],
+          "selectors": [
+            "excute"
+          ]
+        },
+        {
+          "classes": [
+            "GBLNewToplivePreloadTask"
+          ],
+          "selectors": [
+            "excute"
+          ]
+        },
+        {
+          "classes": [
+            "GBLToplivePrefetchStrategyManager"
+          ],
+          "selectors": [
+            "start"
+          ]
+        },
+        {
+          "classes": [
+            "IESLiveMTLaunchTaskFollowingRelationshipPreload"
+          ],
+          "selectors": [
+            "excute"
+          ]
+        },
+        {
+          "classes": [
+            "TTKLiveLaunchTaskAudiencePreload"
+          ],
+          "selectors": [
+            "excute"
+          ]
+        },
+        {
+          "classes": [
+            "GBLAudiencePreloadManager"
+          ],
+          "selectors": [
+            "start",
+            "preloadAudienceContainerIfNeededWhileColdLaunching",
+            "preLoadAnimations"
+          ]
+        }
+      ],
+      "presets": [],
+      "unverified": true
+    },
+    {
+      "cat": "startup_front",
+      "danger": "medium",
+      "desc": "受信箱入口リスト・入口画像・IM snapshotの先読みを止める。バッジとpush長接続には触れない。受信箱初回表示が遅くなる可能性",
+      "evidence": "48.1.0フィード外先読み解析。IM初期化全体・バッジ・push長接続の入口は含まない。全入口void確認。実機未確認",
+      "id": "front_inbox_preload",
+      "name": "受信箱／IM先読み停止",
+      "noop": [
+        {
+          "classes": [
+            "TTKInboxPreloadManager"
+          ],
+          "selectors": [
+            "preloadEntranceList",
+            "optimizedRequestEntranceList",
+            "prefetchImages",
+            "preloadDiskCacheIfNeeded"
+          ]
+        },
+        {
+          "classes": [
+            "AWEIMInboxSnapshotDataController"
+          ],
+          "selectors": [
+            "fetchSnapshotIfNeeded"
+          ]
+        }
+      ],
+      "presets": [],
+      "unverified": true
+    },
+    {
       "cat": "preload",
       "danger": "low",
       "desc": "WebViewの先読み・事前接続を止める。初回WebView表示が遅くなる可能性",
@@ -673,6 +950,6 @@ const TWEAK_CATALOG = {
       "/service/2/dsign"
     ]
   },
-  "note": "TikTok 48.1.0 strings解析に基づく候補。danger: low/medium/high。presets: safe=安全軽量, focus=おすすめ視聴特化, max=最大軽量・実験的。unverified=trueは実機未確認。experimental（実験的な実装）はfocus候補の実験用でプリセット対象外・デフォルトOFF。",
+  "note": "TikTok 48.1.0 strings解析に基づく候補。danger: low/medium/high。presets: safe=安全軽量, focus=おすすめ視聴特化, max=最大軽量・実験的。unverified=trueは実機未確認。experimental（実験的な実装）とstartup_front（起動前半の処理）はプリセット対象外・デフォルトOFF。",
   "version": 1
 };
