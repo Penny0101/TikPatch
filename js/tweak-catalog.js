@@ -75,10 +75,7 @@ const TWEAK_CATALOG = {
       "evidence": "実機解析でIP直打ち /q が31回。stringsに https://%@/q?host=%@ 実在",
       "id": "net_httpdns",
       "name": "HTTPDNS（IP直打ち/q）",
-      "presets": [
-        "focus",
-        "max"
-      ],
+      "presets": [],
       "unverified": true
     },
     {
