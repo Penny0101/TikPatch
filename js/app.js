@@ -1121,6 +1121,36 @@ async function exportSettings() {
     "現在のパッチ設定すべてです。共有する場合はこのJSONを渡してください。",
     status, statusKind);
 }
+async function openTweakJsonPopup() {
+  const text = JSON.stringify(buildTweakConfig(), null, 2) + "\n";
+  let status = "コピーできませんでした。下のJSONを選択して手動でコピーしてください。";
+  let statusKind = "error";
+  try {
+    await navigator.clipboard.writeText(text);
+    status = "tweak設定JSONをコピーしました。";
+    statusKind = "ok";
+  } catch (e) {}
+  const dialog = $("#tweakJsonDialog");
+  $("#tweakJsonText").value = text;
+  const statusEl = $("#tweakJsonDialogStatus");
+  statusEl.textContent = (statusKind === "error" ? "⚠ " : "✓ ") + status;
+  statusEl.className = "note " + statusKind;
+  if (typeof dialog.showModal === "function") {
+    if (!dialog.open) dialog.showModal();
+  } else {
+    dialog.setAttribute("open", "");
+  }
+  if (statusKind === "error") {
+    const ta = $("#tweakJsonText");
+    ta.focus();
+    ta.select();
+  }
+}
+function closeTweakJsonPopup() {
+  const dialog = $("#tweakJsonDialog");
+  if (typeof dialog.close === "function" && dialog.open) dialog.close();
+  else dialog.removeAttribute("open");
+}
 function importSettings() {
   openSettingsDialog("import", "",
     "共有された設定JSONを貼り付けて「適用する」を押してください。", "");
@@ -1193,6 +1223,8 @@ function resetSettings() {
   $("#customPatterns").addEventListener("input", () => { markCustom(); updateSizes(); });
   $("#tweakJsonBtn").addEventListener("click", () =>
     showTweakResult(tweakConfigBytes(), "TikTokLiteTweak.json", "application/json"));
+  $("#tweakJsonPopupBtn").addEventListener("click", openTweakJsonPopup);
+  $("#tweakJsonDialogClose").addEventListener("click", closeTweakJsonPopup);
   $("#tweakShareBtn").addEventListener("click", shareTweakExport);
   $("#shareBtn").addEventListener("click", shareExported);
   $("#downloadBtn").addEventListener("click", downloadWithProgress);

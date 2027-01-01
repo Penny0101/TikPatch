@@ -4,15 +4,7 @@ const TWEAK_CATALOG = {
   "categories": [
     {
       "id": "log",
-      "name": "ログ・計測通信"
-    },
-    {
-      "id": "ads",
-      "name": "広告・計測SDK"
-    },
-    {
-      "id": "push",
-      "name": "プッシュ・通知"
+      "name": "ログ・計測通信,SDK・広告・通知"
     },
     {
       "id": "feature",
@@ -99,7 +91,7 @@ const TWEAK_CATALOG = {
         "ads.tiktok.com",
         "ad-instantpage-sg.tiktokv.com"
       ],
-      "cat": "ads",
+      "cat": "log",
       "danger": "low",
       "desc": "広告関連通信を止める",
       "evidence": "ads.tiktok.com 12件",
@@ -116,7 +108,7 @@ const TWEAK_CATALOG = {
         "/api/ad/splash",
         "/api/ad/v1/splash"
       ],
-      "cat": "ads",
+      "cat": "log",
       "danger": "low",
       "desc": "スプラッシュ広告の取得を止める",
       "evidence": "/api/ad/splash/ と /api/ad/v1/splash/stock/ 実在",
@@ -139,7 +131,7 @@ const TWEAK_CATALOG = {
         "api-adservices.apple.com",
         "ugattribution-sg.tiktokv.com"
       ],
-      "cat": "ads",
+      "cat": "log",
       "danger": "low",
       "desc": "Google/Apple広告計測・流入計測を止める",
       "evidence": "googleadservices 2件、app-ads-services系 4件、api-adservices.apple.com 1件、ugattribution 1件",
@@ -165,7 +157,7 @@ const TWEAK_CATALOG = {
         "/api/ad/v1/search/card/query",
         "/api/ad/v1/landingpage/"
       ],
-      "cat": "ads",
+      "cat": "log",
       "danger": "medium",
       "desc": "広告候補・インセンティブ・中間広告等の取得を止める。フィード自体は止めない",
       "evidence": "48.1.0 stringsに各パス実在。フィード内広告が別取得かは実機未確認",
@@ -177,7 +169,7 @@ const TWEAK_CATALOG = {
       ]
     },
     {
-      "cat": "ads",
+      "cat": "log",
       "danger": "low",
       "desc": "フィード応答内に混ざって届く広告モデルを公式フィルタで除去し、候補広告の後挿入（再ランク）も止める。通信遮断では消えないフィード内広告用",
       "evidence": "48.1.0解析＋実機ログでフィルタ除去8件・再ランクnoop34回確認後も広告表示。疑似広告（isAdsOrPseudoAds）まで除去範囲を拡張しデータソース更新時も除去。実機未確認",
@@ -215,7 +207,7 @@ const TWEAK_CATALOG = {
         "/api/ad/v1/iab/cf_report",
         "/tiktok/v1/ad/incentive/action/report/"
       ],
-      "cat": "ads",
+      "cat": "log",
       "danger": "low",
       "desc": "広告の表示・クリック計測と外部計測SDK送信を止める",
       "evidence": "48.1.0 stringsに各パス・ホスト実在",
@@ -231,7 +223,7 @@ const TWEAK_CATALOG = {
       "blockPaths": [
         "/service/1/app_notice_status"
       ],
-      "cat": "push",
+      "cat": "log",
       "danger": "medium",
       "desc": "通知関連の取得を止める",
       "evidence": "/service/1/app_notice_status/ 実在",

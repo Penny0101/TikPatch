@@ -151,6 +151,9 @@
     transition:opacity .22s,transform .22s;text-align:center}
   #toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
   #toast.error{background:#b3261e}
-  #settingsDialogStatus{font-weight:700;font-size:14px;min-height:1.4em}
-  #settingsDialogStatus.ok{color:var(--safe)}
-  #settingsDialogStatus.error{color:var(--high)}
+  #settingsDialogStatus,#tweakJsonDialogStatus{font-weight:700;font-size:14px;min-height:1.4em}
+  #settingsDialogStatus.ok,#tweakJsonDialogStatus.ok{color:var(--safe)}
+  #settingsDialogStatus.error,#tweakJsonDialogStatus.error{color:var(--high)}
+  .section-head{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between}
+  .section-head h2{margin:0}
+  .section-head .btn{padding:8px 14px;flex:0 0 auto}
