@@ -19,6 +19,10 @@ const TWEAK_CATALOG = {
       "name": "不要機能の通信"
     },
     {
+      "id": "feature_stop",
+      "name": "不要機能の根本停止"
+    },
+    {
       "id": "startup_front",
       "name": "起動前半の処理"
     },
@@ -395,6 +399,244 @@ const TWEAK_CATALOG = {
       "presets": [
         "max"
       ]
+    },
+    {
+      "appdiff": [
+        {
+          "class": "_TtC18TikTokLiveBusiness24LiveAppDiffDefaultConfig",
+          "selector": "supportLive",
+          "value": false
+        },
+        {
+          "class": "TTKLiveEntranceServiceImpl",
+          "selector": "supportLive",
+          "value": false
+        },
+        {
+          "class": "GBLGlobalFeatureDifferenceServiceImpl",
+          "selector": "supportLive",
+          "value": false
+        }
+      ],
+      "cat": "feature_stop",
+      "danger": "medium",
+      "desc": "公式機能スイッチ（supportLive）をNOにして、タブ・フィード内Liveごと止める。通信遮断ではなく機能自体を止める。Liveタブやディープリンクが空画面になる可能性",
+      "evidence": "48.1.0 AppDiff解析でLiveAppDiffDefaultConfig supportLive（デフォルトYES、B16@0:8、自クラス所有）＋wrapper2クラス実在、selref参照13件。実機未確認",
+      "id": "stop_live",
+      "name": "Live機能停止",
+      "presets": [
+        "max"
+      ],
+      "unverified": true
+    },
+    {
+      "appdiff": [
+        {
+          "class": "_TtC18TikTokCommerceImpl28CommerceAppDiffDefaultConfig",
+          "selector": "shouldRemoveSplash",
+          "value": true
+        },
+        {
+          "class": "AWECommerceModuleService",
+          "selector": "shouldRemoveSplash",
+          "value": true
+        }
+      ],
+      "cat": "feature_stop",
+      "danger": "low",
+      "desc": "公式機能スイッチ（shouldRemoveSplash）をYESにして、起動時広告の初期化・表示自体を止める。通信遮断ではなく発生源で止める。起動時広告が出なくなる",
+      "evidence": "48.1.0 AppDiff解析でCommerceAppDiffDefaultConfig shouldRemoveSplash（デフォルトNO、B16@0:8、自クラス所有）＋wrapper AWECommerceModuleService実在、呼出元AWESplashInitTask/AWESplashManager、selref参照3件。実機未確認",
+      "id": "stop_splash_ad",
+      "name": "起動時広告除去",
+      "presets": [
+        "focus",
+        "max"
+      ],
+      "unverified": true
+    },
+    {
+      "appdiff": [
+        {
+          "class": "_TtC19TikTokInAppPushImpl29InAppPushAppDiffDefaultConfig",
+          "selector": "disableInAppPush",
+          "value": true
+        },
+        {
+          "class": "TTKInAppPushModuleService",
+          "selector": "disableInAppPush",
+          "value": true
+        }
+      ],
+      "cat": "feature_stop",
+      "danger": "medium",
+      "desc": "公式機能スイッチ（disableInAppPush）をYESにして、アプリ内プッシュのポップアップ発生源を止める。通信遮断ではなく機能自体を止める。アプリ内プッシュ表示が出なくなる",
+      "evidence": "48.1.0 AppDiff解析でInAppPushAppDiffDefaultConfig disableInAppPush（デフォルトNO、B16@0:8、自クラス所有）＋wrapper TTKInAppPushModuleService実在、selref参照2件。Swift側呼出は未確認。実機未確認",
+      "id": "stop_inapp_push",
+      "name": "アプリ内プッシュ停止",
+      "presets": [
+        "max"
+      ],
+      "unverified": true
+    },
+    {
+      "appdiff": [
+        {
+          "class": "_TtC14TikTokFeedImpl24FeedAppDiffDefaultConfig",
+          "selector": "shouldSkipShortDramaFeedFetch",
+          "value": true
+        }
+      ],
+      "cat": "feature_stop",
+      "danger": "medium",
+      "desc": "公式機能スイッチ（shouldSkipShortDramaFeedFetch）をYESにして、短編ドラマフィードの取得自体をスキップする。通信遮断ではなく発生源で止める。ドラマ系表示が欠ける可能性",
+      "evidence": "48.1.0 AppDiff解析でFeedAppDiffDefaultConfig shouldSkipShortDramaFeedFetch（デフォルトNO、B16@0:8、自クラス所有）実在、YESで取得スキップを逆アセンブル確認。実機未確認",
+      "id": "stop_mini_drama",
+      "name": "ミニドラマ取得停止",
+      "presets": [
+        "max"
+      ],
+      "unverified": true
+    },
+    {
+      "appdiff": [
+        {
+          "class": "_TtC21TikTokSocialImplSwift26SocialAppDiffDefaultConfig",
+          "selector": "disableStory",
+          "value": true
+        }
+      ],
+      "cat": "feature_stop",
+      "danger": "medium",
+      "desc": "公式機能スイッチ（disableStory）をYESにして、ストーリー機能を無効化する。通信遮断ではなく機能自体を止める。ストーリーの入口・表示が消える可能性",
+      "evidence": "48.1.0 AppDiff解析でSocialAppDiffDefaultConfig disableStory（デフォルトNO、B16@0:8、自クラス所有）実在、呼出元TTKStoryConfigImpl/TTKStoryService。実機未確認",
+      "id": "stop_story",
+      "name": "ストーリー停止",
+      "presets": [
+        "max"
+      ],
+      "unverified": true
+    },
+    {
+      "appdiff": [
+        {
+          "class": "_TtC21TikTokAppConfigTikTok33ComplianceCoreAppDiffTikTokConfig",
+          "selector": "enableFirebaseODM",
+          "value": false
+        },
+        {
+          "class": "_TtC21TikTokComplianceModel34ComplianceCoreAppDiffDefaultConfig",
+          "selector": "enableFirebaseODM",
+          "value": false
+        }
+      ],
+      "cat": "feature_stop",
+      "danger": "low",
+      "desc": "公式機能スイッチ（enableFirebaseODM）をNOにして、Firebase ODM系のハッシュ情報取得を止める。通信遮断ではなく発生源で止める。広告計測の一部が無くなる",
+      "evidence": "48.1.0 AppDiff解析でComplianceCoreAppDiffTikTokConfig/DefaultConfig enableFirebaseODM（デフォルトYES、B16@0:8、自クラス所有、両クラス）実在、呼出元ATSI18NAnalyticsManager。ODM正式名称は未確認。実機未確認",
+      "id": "stop_firebase_odm",
+      "name": "Firebase ODM停止",
+      "presets": [
+        "max"
+      ],
+      "unverified": true
+    },
+    {
+      "appdiff": [
+        {
+          "class": "_TtC17TikTokIMImplSwift22IMAppDiffDefaultConfig",
+          "selector": "shouldDelayStartIMOnFeedReadyDuringColdLaunch",
+          "value": true
+        }
+      ],
+      "cat": "feature_stop",
+      "danger": "low",
+      "desc": "公式機能スイッチ（shouldDelayStartIMOnFeedReadyDuringColdLaunch）をYESにして、冷間起動時のIM開始を遅らせる。通信遮断ではなく開始タイミングをずらす。DM初回表示が遅くなる可能性",
+      "evidence": "48.1.0 AppDiff解析でIMAppDiffDefaultConfig shouldDelayStartIMOnFeedReadyDuringColdLaunch（デフォルトNO、B16@0:8、自クラス所有）実在、selref参照2件。遅延量は未確認。実機未確認",
+      "id": "stop_im_start_delay",
+      "name": "起動時IM遅延",
+      "presets": [
+        "max"
+      ],
+      "unverified": true
+    },
+    {
+      "appdiff": [
+        {
+          "class": "_TtC17TikTokLiveService31LiveServiceAppDiffDefaultConfig",
+          "selector": "enableECommerceEntrance",
+          "value": false
+        }
+      ],
+      "cat": "feature_stop",
+      "danger": "low",
+      "desc": "公式機能スイッチ（enableECommerceEntrance）をNOにして、Live内のショップ入口だけを消す。通信遮断ではなく入口自体を止める。Live内から商品へ進めなくなる",
+      "evidence": "48.1.0 AppDiff解析でLiveServiceAppDiffDefaultConfig enableECommerceEntrance（デフォルトYES、B16@0:8、自クラス所有）実在、selref参照2件。実機未確認",
+      "id": "stop_live_ec_entrance",
+      "name": "Live内ショップ入口除去",
+      "presets": [
+        "max"
+      ],
+      "unverified": true
+    },
+    {
+      "appdiff": [
+        {
+          "class": "_TtC16TikTokNoticeImpl26NoticeAppDiffDefaultConfig",
+          "selector": "disableGuideUserPopup",
+          "value": true
+        },
+        {
+          "class": "_TtC16TikTokSearchImpl26SearchAppDiffDefaultConfig",
+          "selector": "shouldHideSearchHotBubble",
+          "value": true
+        },
+        {
+          "class": "_TtC21TikTokAppConfigTikTok33ExternalRouterAppDiffTikTokConfig",
+          "selector": "disableShortcuts",
+          "value": true
+        },
+        {
+          "class": "_TtC24TikTokExternalRouterImpl34ExternalRouterAppDiffDefaultConfig",
+          "selector": "disableShortcuts",
+          "value": true
+        },
+        {
+          "class": "_TtC21TikTokAppConfigTikTok33ExternalRouterAppDiffTikTokConfig",
+          "selector": "disableSiriSuggest",
+          "value": true
+        },
+        {
+          "class": "_TtC24TikTokExternalRouterImpl34ExternalRouterAppDiffDefaultConfig",
+          "selector": "disableSiriSuggest",
+          "value": true
+        },
+        {
+          "class": "_TtC14TikTokFeedImpl24FeedAppDiffDefaultConfig",
+          "selector": "disableBottomBarViewAnalyticsCTA",
+          "value": true
+        },
+        {
+          "class": "_TtC14TikTokShareBiz31TikTokShareAppDiffDefaultConfig",
+          "selector": "disableScreenShotShare",
+          "value": true
+        },
+        {
+          "class": "_TtC14TikTokShareBiz31TikTokShareAppDiffDefaultConfig",
+          "selector": "disableCreatorShare",
+          "value": true
+        }
+      ],
+      "cat": "feature_stop",
+      "danger": "low",
+      "desc": "公式機能スイッチ7件をまとめて切り替え、ガイドポップアップ・検索ホットバブル・ショートカット/Siri提案・下部バー分析CTA・スクショ/クリエイター共有ポップアップを止める。通信遮断ではなく表示・登録自体を止める",
+      "evidence": "48.1.0 AppDiff解析でsafe判定7スイッチ（全てデフォルトNO、B16@0:8、自クラス所有。ExternalRouterはTikTokConfig/DefaultConfig両クラス）実在確認。実機未確認",
+      "id": "stop_popups",
+      "name": "ポップアップ・提案表示停止",
+      "presets": [
+        "focus",
+        "max"
+      ],
+      "unverified": true
     },
     {
       "cat": "startup_front",
@@ -963,6 +1205,6 @@ const TWEAK_CATALOG = {
       "/service/2/dsign"
     ]
   },
-  "note": "TikTok 48.1.0 strings解析に基づく候補。danger: low/medium/high。presets: safe=安全軽量, focus=おすすめ視聴特化, max=最大軽量・実験的。unverified=trueは実機未確認。experimental（実験的な実装）とstartup_front（起動前半の処理）はプリセット対象外・デフォルトOFF。",
+  "note": "TikTok 48.1.0 strings解析に基づく候補。danger: low/medium/high。presets: safe=安全軽量, focus=おすすめ視聴特化, max=最大軽量・実験的。unverified=trueは実機未確認。experimental（実験的な実装）とstartup_front（起動前半の処理）はプリセット対象外・デフォルトOFF。feature_stop（不要機能の根本停止）は公式機能スイッチ（AppDiff）の切替で、起動時広告除去とポップアップ・提案表示停止はfocus/max、その他はmaxのみ。全て未確認。",
   "version": 1
 };
