@@ -121,9 +121,6 @@
   .note{font-size:12.5px;color:var(--sub)}
   .badge.unverified{color:var(--sub);background:var(--bar-bg)}
   .evidence{display:block;color:var(--sub);font-size:11.5px;word-break:break-all;margin-top:2px}
-  .json-preview{background:var(--log-bg);color:var(--log-ink);border-radius:10px;padding:12px;
-    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;line-height:1.55;
-    white-space:pre;overflow:auto;max-height:240px;margin:8px 0}
   code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;
     background:var(--bar-bg);border-radius:5px;padding:0 5px}
   h2 .num{color:var(--accent);margin-right:8px}

@@ -419,65 +419,14 @@ function tweakConfigBytes() {
   return new TextEncoder().encode(JSON.stringify(buildTweakConfig(), null, 2) + "\n");
 }
 function updateTweakPreview() {
-  if (tweakExport && tweakExportSig !== Array.from(state.tweakSelected).sort().join(",")) clearTweakResult();
-  const cfg = buildTweakConfig();
   const n = state.tweakSelected.size;
   $("#tweakSummary").textContent = "選択 " + n + "件";
-  $("#tweakJson").textContent = JSON.stringify(cfg, null, 2);
   for (const cat of TWEAK_CATALOG.categories) {
     const el = document.querySelector('[data-tweak-cat-total="' + cat.id + '"]');
     if (!el) continue;
     const items = TWEAK_CATALOG.items.filter((i) => i.cat === cat.id);
     const sel = items.filter((i) => state.tweakSelected.has(i.id)).length;
     el.textContent = sel + "/" + items.length;
-  }
-}
-let tweakExport = null, tweakExportUrl = null, tweakExportSig = "";
-function clearTweakResult() {
-  // revokeはしない（新しい書き出し時に旧URLを破棄する）
-  tweakExport = null; tweakExportSig = "";
-  const el = $("#tweakResult");
-  if (el) el.hidden = true;
-}
-function showTweakResult(bytes, filename, type) {
-  clearTweakResult();
-  const blob = new Blob([bytes], { type: type || "application/octet-stream" });
-  tweakExport = { blob, name: filename };
-  tweakExportSig = Array.from(state.tweakSelected).sort().join(",");
-  const oldUrl = tweakExportUrl;
-  tweakExportUrl = URL.createObjectURL(blob);
-  if (oldUrl) URL.revokeObjectURL(oldUrl);
-  $("#tweakResultText").textContent = filename + "（" + fmtMB(blob.size) + "）";
-  const dl = $("#tweakDownloadLink");
-  dl.href = tweakExportUrl; dl.setAttribute("download", filename);
-  $("#tweakShareBtn").disabled = false;
-  $("#tweakResultNote").textContent = "";
-  $("#tweakResult").hidden = false;
-  $("#tweakResult").scrollIntoView({ block: "nearest" });
-}
-let tweakSharing = false;
-async function shareTweakExport() {
-  if (!tweakExport || tweakSharing) return;
-  tweakSharing = true;
-  const btn = $("#tweakShareBtn");
-  try {
-    const file = (typeof File !== "undefined" && tweakExport.blob instanceof File && tweakExport.blob.name === tweakExport.name)
-      ? tweakExport.blob
-      : new File([tweakExport.blob], tweakExport.name, { type: tweakExport.blob.type || "application/octet-stream" });
-    if (navigator.share) {
-      // canShareの事前確認はしない。ユーザー操作の直後に呼ぶ
-      const pr = navigator.share({ files: [file] });
-      btn.disabled = true;
-      try { await pr; return; }
-      catch (e) {
-        if (e && e.name === "AbortError") return;
-        $("#tweakResultNote").textContent = "共有失敗。「ダウンロード」を使用。";
-      }
-    }
-    $("#tweakDownloadLink").click();
-  } finally {
-    tweakSharing = false;
-    btn.disabled = false;
   }
 }
 /* ============ ZIP writing (raw copy for unchanged entries) ============ */
@@ -1221,11 +1170,8 @@ function resetSettings() {
   });
   setupDrop($("#debDrop"), $("#debInput"), (files) => { addInjectFiles(files); });
   $("#customPatterns").addEventListener("input", () => { markCustom(); updateSizes(); });
-  $("#tweakJsonBtn").addEventListener("click", () =>
-    showTweakResult(tweakConfigBytes(), "TikTokLiteTweak.json", "application/json"));
   $("#tweakJsonPopupBtn").addEventListener("click", openTweakJsonPopup);
   $("#tweakJsonDialogClose").addEventListener("click", closeTweakJsonPopup);
-  $("#tweakShareBtn").addEventListener("click", shareTweakExport);
   $("#shareBtn").addEventListener("click", shareExported);
   $("#downloadBtn").addEventListener("click", downloadWithProgress);
   $("#toast").addEventListener("click", () => {
