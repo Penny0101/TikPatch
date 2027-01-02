@@ -489,7 +489,7 @@ function syncTweakCheckboxes() {
     if (item.subItems && item.subItems.length) updateSubDropdownLabel(item);
 }
 function buildTweakConfig() {
-  const cfg = { version: 1, log: true, items: [], blockHosts: [], blockHostContains: [],
+  const cfg = { version: 1, tikpatchVersion: siteVersion(), log: true, items: [], blockHosts: [], blockHostContains: [],
     blockPaths: [], blockHostPaths: [], noop: [] };
   const seen = { blockHosts: new Set(), blockHostContains: new Set(), blockPaths: new Set(),
     blockHostPaths: new Set(), noop: new Set() };

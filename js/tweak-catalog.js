@@ -1088,7 +1088,7 @@ const TWEAK_CATALOG = {
       "cat": "render",
       "danger": "low",
       "desc": "公式の描画ダウングレードスイッチで、音楽アニメーション・グラデーション・クリアモード・進捗バー等の常時描画を簡略化し、ぼかしプレースホルダを無効にする。チェックすると個別スイッチを選べる。見た目が簡略化される。サーバー設定ですでに有効な場合は変化なし",
-      "evidence": "48.1.0フィード描画解析でTTKABTest/ABTestCodeGen両クラスにfeedScene*Downgrade 9件（xref2〜8）・perfCLACaptionDowngrade（xref2）・enableBlurPlaceholder（xref5）のBool getter実在、参照箇所確認済み。AB実効値は未確認。実機未確認",
+      "evidence": "48.1.0フィード描画解析でTTKABTest/ABTestCodeGen両クラスにfeedScene*Downgrade 9件（xref2〜8）・perfCLACaptionDowngrade（xref2）・enableBlurPlaceholder（xref5）のBool getter実在、参照箇所確認済み。AB実効値は未確認。実機ログで発火・適用確認済み",
       "id": "render_always",
       "name": "常時描画を軽量化",
       "presets": [
@@ -1126,8 +1126,7 @@ const TWEAK_CATALOG = {
           "name": "ぼかしプレースホルダ無効",
           "selector": "enableBlurPlaceholder"
         }
-      ],
-      "unverified": true
+      ]
     },
     {
       "appdiff": [
@@ -1200,7 +1199,7 @@ const TWEAK_CATALOG = {
       "cat": "render",
       "danger": "low",
       "desc": "公式の描画ダウングレードスイッチで、ローディングFPS・お気に入り／速度ロックアニメーション・シェア吹き出し・自動字幕を簡略化する。チェックすると個別スイッチを選べる。アニメーションが簡略化される。サーバー設定ですでに有効な場合は変化なし",
-      "evidence": "48.1.0フィード描画解析でTTKABTest/ABTestCodeGen両クラスにfeedScene*Downgrade 9件（xref2〜8）・perfCLACaptionDowngrade（xref2）・enableBlurPlaceholder（xref5）のBool getter実在、参照箇所確認済み。AB実効値は未確認。実機未確認",
+      "evidence": "48.1.0フィード描画解析でTTKABTest/ABTestCodeGen両クラスにfeedScene*Downgrade 9件（xref2〜8）・perfCLACaptionDowngrade（xref2）・enableBlurPlaceholder（xref5）のBool getter実在、参照箇所確認済み。AB実効値は未確認。実機ログで発火・適用確認済み",
       "id": "render_action",
       "name": "操作時アニメーション軽量化",
       "presets": [
@@ -1233,8 +1232,7 @@ const TWEAK_CATALOG = {
           "name": "自動字幕",
           "selector": "perfCLACaptionDowngrade"
         }
-      ],
-      "unverified": true
+      ]
     },
     {
       "cat": "experimental",
